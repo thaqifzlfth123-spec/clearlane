@@ -1,0 +1,134 @@
+{
+ "generated": "2026-12-07 14:04",
+ "network": "5G profile, fixed 20 ms for repeatability",
+ "false_alarms": {
+  "runs": 50,
+  "clearlane": 0,
+  "naive_rule": 64,
+  "naive_rule_def": "any vehicle under 10 km/h for 5 s",
+  "clearlane_runs_with_alerts": []
+ },
+ "recall": {
+  "obstruction": {
+   "caught": 10,
+   "of": 10
+  },
+  "wrong_way": {
+   "caught": 10,
+   "of": 10
+  }
+ },
+ "precision": 1.0,
+ "latency_s": {
+  "obstruction": {
+   "median": 7.62,
+   "max": 12.92
+  },
+  "wrong_way": {
+   "median": 0.52,
+   "max": 0.62
+  }
+ },
+ "named_scenarios": {
+  "S0": {
+   "expect": "none",
+   "got": "none",
+   "ok": true,
+   "naive_alerts": 0,
+   "alerts": [],
+   "truth": []
+  },
+  "S1": {
+   "expect": "alert",
+   "got": "alert",
+   "ok": true,
+   "naive_alerts": 1,
+   "alerts": [
+    {
+     "title": "Emergency access lane blocked",
+     "status": "VERIFIED",
+     "t": 24.02
+    }
+   ],
+   "truth": [
+    {
+     "type": "obstruction",
+     "t": 16.6,
+     "vehicle": "V8"
+    }
+   ]
+  },
+  "S2": {
+   "expect": "alert",
+   "got": "alert",
+   "ok": true,
+   "naive_alerts": 1,
+   "alerts": [
+    {
+     "title": "Wrong-way vehicle in emergency lane",
+     "status": "VERIFIED",
+     "t": 11.62
+    }
+   ],
+   "truth": [
+    {
+     "type": "wrong_way",
+     "t": 11.0,
+     "vehicle": "V7"
+    }
+   ]
+  },
+  "S3": {
+   "expect": "none",
+   "got": "none",
+   "ok": true,
+   "naive_alerts": 1,
+   "alerts": [],
+   "truth": []
+  },
+  "S4": {
+   "expect": "none",
+   "got": "none",
+   "ok": true,
+   "naive_alerts": 1,
+   "alerts": [],
+   "truth": []
+  },
+  "S5": {
+   "expect": "unverified",
+   "got": "unverified",
+   "ok": true,
+   "naive_alerts": 0,
+   "alerts": [
+    {
+     "title": "Possible obstruction: unverified, needs review",
+     "status": "UNVERIFIED",
+     "t": 5.22
+    }
+   ],
+   "truth": []
+  },
+  "S6": {
+   "expect": "alert",
+   "got": "alert",
+   "ok": true,
+   "naive_alerts": 1,
+   "alerts": [
+    {
+     "title": "Emergency access lane blocked",
+     "status": "VERIFIED",
+     "t": 27.02
+    }
+   ],
+   "truth": [
+    {
+     "type": "obstruction",
+     "t": 18.3,
+     "vehicle": "V7"
+    }
+   ]
+  }
+ },
+ "model": "240 synthetic normal-day runs (S0/S3/S4 variants), 13680 one-second windows",
+ "runtime_s": 58.4
+}

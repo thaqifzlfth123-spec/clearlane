@@ -1,0 +1,51 @@
+{
+ "id": "S6",
+ "name": "Unsafe diversion",
+ "step": 3,
+ "expect": "alert",
+ "description": "Same blockage as S1, but the main-entrance crossing P2 is crowded, so the shortest diversion is unsafe.",
+ "duration": 80,
+ "seed": 606,
+ "signal_offset": 0,
+ "warmup": 20,
+ "arrivals": {
+  "east_through": 10,
+  "west_through": 9,
+  "east_to_hosp": 7,
+  "west_to_hosp": 2
+ },
+ "peds": {
+  "P1": 3,
+  "P2": 70
+ },
+ "scripted": [
+  {
+   "t": 2,
+   "path": "stall",
+   "kind": "car",
+   "kmh": 30,
+   "incident": "obstruction",
+   "stop_at_end": true
+  }
+ ],
+ "events": [
+  {
+   "on": "incident_start",
+   "type": "speed_cap",
+   "rect": [
+    50,
+    62,
+    74,
+    71
+   ],
+   "kmh": 6
+  }
+ ],
+ "ambulance_inbound": [
+  {
+   "id": "AMB-07",
+   "arrive_t": 62,
+   "announce_t": 30
+  }
+ ]
+}

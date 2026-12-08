@@ -1,0 +1,7 @@
+{"id":"S0","name":"Normal flow","step":1,"expect":"none",
+ "description":"Normal afternoon. Approach traffic at about 31 km/h, an ambulance uses the emergency lane, crossing clear.",
+ "duration":34,"seed":101,"signal_offset":10,"warmup":20,
+ "arrivals":{"east_through":10,"west_through":10,"east_to_hosp":4,"west_to_hosp":2},
+ "peds":{"P1":3,"P2":4},
+ "scripted":[{"t":8,"path":"emerg_in","kind":"ambulance","kmh":34}],
+ "events":[]}

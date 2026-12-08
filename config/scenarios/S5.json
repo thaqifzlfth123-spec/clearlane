@@ -1,0 +1,7 @@
+{"id":"S5","name":"Stale or conflicting sensor","step":4,"expect":"unverified",
+ "description":"LOOP-E1 keeps re-sending a 40 s old 'stationary vehicle' reading. CAM-01 shows the lane clear.",
+ "duration":32,"seed":707,"signal_offset":8,"warmup":20,
+ "arrivals":{"east_through":9,"west_through":9,"east_to_hosp":3,"west_to_hosp":2},
+ "peds":{"P1":3,"P2":4},
+ "scripted":[],
+ "events":[{"t":5,"type":"sensor_fault","sensor":"LOOP-E1","mode":"stuck","age_s":40,"value":{"occupied":true,"occupied_for_s":63,"speed_kmh":0}}]}

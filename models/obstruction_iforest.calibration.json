@@ -1,0 +1,44 @@
+{
+ "trained_on": "240 synthetic normal-day runs (S0/S3/S4 variants), 13680 one-second windows",
+ "features": {
+  "approach_kmh": {
+   "p1": 1.02,
+   "p50": 10.925,
+   "p99": 33.0,
+   "max": 35.67
+  },
+  "queue_len": {
+   "p1": 0.0,
+   "p50": 2.0,
+   "p99": 8.0,
+   "max": 8.0
+  },
+  "is_green": {
+   "p1": 0.0,
+   "p50": 0.0,
+   "p99": 1.0,
+   "max": 1.0
+  },
+  "green_elapsed_s": {
+   "p1": 0.0,
+   "p50": 0.0,
+   "p99": 39.3,
+   "max": 40.0
+  },
+  "emerg_stationary_s": {
+   "p1": 0.0,
+   "p50": 0.0,
+   "p99": 0.0,
+   "max": 5.4
+  },
+  "bay_dwell_ratio": {
+   "p1": 0.0,
+   "p50": 0.0,
+   "p99": 0.402,
+   "max": 0.533
+  }
+ },
+ "raw_p50": 0.438895323092102,
+ "raw_thr": 0.6682260957020925,
+ "n_windows": 13680
+}

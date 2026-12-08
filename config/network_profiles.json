@@ -1,0 +1,6 @@
+{
+  "_note": "SIMULATED profiles for the demo. Replace the numbers with figures from U Mobile / Tencent mentors before quoting them.",
+  "5g":   {"label": "5G (simulated)",        "mode": "stream", "latency_ms": 18, "jitter_ms": 5,  "uplink_mbps": 60},
+  "4g":   {"label": "4G (simulated)",        "mode": "stream", "latency_ms": 55, "jitter_ms": 25, "uplink_mbps": 8},
+  "wifi": {"label": "Batch Wi-Fi (simulated)","mode": "batch", "interval_s": 30, "latency_ms": 40, "jitter_ms": 15, "uplink_mbps": 20}
+}

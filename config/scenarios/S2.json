@@ -1,0 +1,39 @@
+{
+ "id": "S2",
+ "name": "Wrong-way entry",
+ "step": 2,
+ "expect": "alert",
+ "description": "A car leaving the forecourt turns into the one-way emergency lane against the flow, while an ambulance is inbound.",
+ "duration": 40,
+ "seed": 303,
+ "signal_offset": 5,
+ "warmup": 20,
+ "arrivals": {
+  "east_through": 9,
+  "west_through": 9,
+  "east_to_hosp": 3,
+  "west_to_hosp": 2
+ },
+ "peds": {
+  "P1": 3,
+  "P2": 4
+ },
+ "scripted": [
+  {
+   "t": 2,
+   "path": "wrongway",
+   "kind": "car",
+   "kmh": 22,
+   "incident": "wrong_way",
+   "stop_at_end": true
+  }
+ ],
+ "events": [],
+ "ambulance_inbound": [
+  {
+   "id": "AMB-07",
+   "arrive_t": 16,
+   "announce_t": -30
+  }
+ ]
+}

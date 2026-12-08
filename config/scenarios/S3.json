@@ -1,0 +1,6 @@
+{"id":"S3","name":"Red light queue","step":4,"expect":"none",
+ "description":"Long red phase. Speeds drop to zero and about 8 vehicles queue, then everything moves on green.",
+ "duration":56,"seed":404,"signal_offset":44,"warmup":20,
+ "arrivals":{"east_through":10,"west_through":9,"east_to_hosp":4,"west_to_hosp":2},
+ "peds":{"P1":5,"P2":4},
+ "scripted":[],"events":[]}

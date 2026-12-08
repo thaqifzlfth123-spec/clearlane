@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ClearLane · Marshal</title>
+<script>(function(){function a(){try{var t=new URLSearchParams(location.search).get("theme")||localStorage.getItem("cl-theme")||"dark";document.documentElement.dataset.theme=t;}catch(e){}}a();addEventListener("storage",function(e){if(e.key==="cl-theme")a();});})();</script>
+<link rel="stylesheet" href="/static/phone.css">
+</head>
+<body>
+<div class="top"><div class="logo" aria-hidden="true"></div><div><b>Marshal</b><small>Hospital entrance · gate team</small></div>
+  <div class="conn" id="conn"><span class="d"></span><span id="rtt">offline</span></div></div>
+<div class="wrap" id="view"></div>
+<div class="foot">Round trip is measured live between this phone and the edge server.</div>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc_ = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+  const embed = location.search.includes("embed");
+  const SID = (new URLSearchParams(location.search).get("s") || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+  if (!SID) {
+    document.getElementById("view").innerHTML = `<div class="join"><div class="lbl">Enter the demo code shown at the top of the operator console</div>
+      <input id="code" maxlength="12" autocapitalize="characters" autocomplete="off">
+      <button id="go" class="b primary">Join</button></div>`;
+    document.getElementById("go").onclick = () => { const v = document.getElementById("code").value.trim(); if (v) location.search = "?s=" + encodeURIComponent(v); };
+    return;
+  }
+  let ws, onDuty = embed, current = null, esc = null, audio = null, rtts = [];
+  function connect(){
+    ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?role=marshal&s=${SID}`);
+    ws.onopen = () => { $("conn").classList.add("on"); ping(); };
+    ws.onclose = () => { $("conn").classList.remove("on"); $("rtt").textContent = "offline"; setTimeout(connect, 1500); };
+    ws.onmessage = (e) => {
+      const m = JSON.parse(e.data);
+      if (m.type === "pong") {
+        const ms = Math.round(performance.now() - m.t0); rtts.push(ms); if (rtts.length > 5) rtts.shift();
+        const avg = Math.round(rtts.reduce((a,b)=>a+b,0)/rtts.length);
+        $("rtt").textContent = `RTT ${avg} ms`; send({type:"rtt", ms: avg});
+      } else if (m.type === "dispatch") { if (esc && esc.id === m.dispatch.alert_id) esc = null; onDispatch(m.dispatch); }
+      else if (m.type === "escalation") { esc = m.alert; buzz(); render(); }
+      else if (m.type === "priority" && current && current.alert_id === m.alert_id) { current.priority = m.priority; render(); }
+      else if (m.type === "state") { const open = (m.dispatches||[]).filter(d => d.state !== "cleared").pop(); current = open || null; esc = null; render(); }
+    };
+  }
+  const send = (m) => ws && ws.readyState === 1 && ws.send(JSON.stringify(m));
+  function ping(){ send({type:"ping", t0: performance.now()}); setTimeout(ping, 2000); }
+  function onDispatch(d){
+    const isNew = !current || current.id !== d.id;
+    if (isNew && d.state === "sent") {
+      send({type:"received", dispatch_id: d.id});
+      buzz();
+    }
+    current = d; render();
+  }
+  function buzz(){
+    try { navigator.vibrate && navigator.vibrate([300,120,300,120,500]); } catch (e) {}
+    alarm(); document.body.classList.add("flash"); setTimeout(() => document.body.classList.remove("flash"), 2100);
+  }
+  function alarm(){
+    if (!audio) return;
+    [0, 0.25, 0.5].forEach(t => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = 988; g.gain.value = 0.12;
+      o.connect(g); g.connect(audio.destination); o.start(audio.currentTime + t); o.stop(audio.currentTime + t + 0.16); });
+  }
+  function render(){
+    const v = $("view");
+    if (!onDuty) {
+      v.innerHTML = `<div class="idle"><div class="ring"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/></svg></div><div class="h1">Off duty</div><div>Go on duty so alerts can buzz and sound.</div><button class="b primary" id="duty" style="margin-top:22px">Go on duty</button></div>`;
+      $("duty").onclick = () => { try { audio = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} onDuty = true; render(); };
+      return;
+    }
+    if (esc && (!current || current.state === "cleared")) {
+      v.innerHTML = `<div class="card ESC">
+        <div class="hd"><div class="u">ESCALATED · ${esc.id}</div><div class="small" style="margin-top:2px">The operator has not answered in ${esc.after_s} s</div><div class="t">Please check on site: ${esc_(esc.title)}</div></div>
+        <img src="${esc.snapshot}" alt="Edge snapshot">
+        <div class="bd"><div class="row"><span class="k">Where</span>${esc_(esc.location)}</div>
+        ${esc.priority ? `<div class="row prio"><span class="k">Ambulance</span><b>${esc_(esc.priority.unit)} inbound</b></div>` : ""}
+        <div class="callout">The ambulance crew has been warned that this is unconfirmed. Your check decides.</div></div></div>
+        <div class="btns"><button class="b primary" id="sc">Confirmed on site</button><button class="b" id="sr">Nothing there</button></div>`;
+      $("sc").onclick = () => send({type:"site_confirm", id: esc.id});
+      $("sr").onclick = () => { send({type:"site_reject", id: esc.id}); esc = null; render(); };
+      return;
+    }
+    if (!current) { v.innerHTML = `<div class="idle"><div class="ring"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div class="h1">On duty</div><div>No active dispatch.</div><div class="small">Alerts reach this phone only after the operator confirms them.</div></div>`; return; }
+    const d = current;
+    if (d.state === "cleared") { v.innerHTML = `<div class="done"><div class="ring"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><p>Lane reported clear</p><div>${esc_(d.id)} closed. The console shows the lane reopened.</div></div>`; return; }
+    v.innerHTML = `<div class="card ${esc_(d.urgency)}">
+      <div class="hd"><div class="u">${esc_(d.urgency)} · ${esc_(d.id)}</div><div class="t">${esc_(d.title)}</div></div>
+      <img src="${d.snapshot}" alt="Edge snapshot">
+      <div class="bd">
+        <div class="row"><span class="k">Where</span>${esc_(d.location)}</div>
+        ${d.priority ? `<div class="row prio"><span class="k">Priority</span><b>Ambulance ${esc_(d.priority.unit)} inbound${d.priority.eta_s != null ? `, ETA ${Math.round(d.priority.eta_s)} s` : ", held in traffic"}</b></div>` : ""}
+        <div class="row"><span class="k">Do</span><b>${esc_(d.instruction)}</b></div>
+        <div class="row"><span class="k">Operator brief</span>${esc_(d.brief)}</div>
+        ${d.route ? `<div class="row"><span class="k">Ambulances diverted via</span>${esc_(d.route.name)} (ETA ${Math.round(d.route.eta_s)} s)</div>` : ""}
+      </div></div>
+      <div class="btns">
+        <button class="b primary" id="ack" ${d.state === "acknowledged" ? "disabled" : ""}>${d.state === "acknowledged" ? "Acknowledged, on the way" : "Acknowledge"}</button>
+        <button class="b go" id="clr" ${d.state === "acknowledged" ? "" : "disabled"}>Lane cleared</button>
+      </div>
+      <div class="st">${d.rtt_ms != null ? `Delivered in ${d.rtt_ms} ms round trip (measured)` : ""}</div>`;
+    $("ack").onclick = () => send({type:"ack", dispatch_id: d.id});
+    $("clr").onclick = () => send({type:"cleared", dispatch_id: d.id});
+  }
+  connect(); render();
+})();
+</script>
+</body>
+</html>

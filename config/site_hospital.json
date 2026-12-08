@@ -1,0 +1,913 @@
+{
+ "id": "hospital-entrance-01",
+ "name": "Hospital entrance (Site Config #1)",
+ "description": "Synthetic hospital front access road: signalised junction, approach lane, one-way emergency access lane, drop-off bay and two pedestrian crossings. All geometry is invented for the demo.",
+ "units": "metres, x to the east, y to the south",
+ "extent": [
+  -6,
+  -16,
+  150,
+  80
+ ],
+ "areas": {
+  "building": {
+   "poly": [
+    [
+     34,
+     -16
+    ],
+    [
+     128,
+     -16
+    ],
+    [
+     128,
+     0
+    ],
+    [
+     34,
+     0
+    ]
+   ],
+   "label": "CITY GENERAL HOSPITAL"
+  },
+  "ed_bay": {
+   "poly": [
+    [
+     57,
+     0
+    ],
+    [
+     69,
+     0
+    ],
+    [
+     69,
+     12
+    ],
+    [
+     57,
+     12
+    ]
+   ],
+   "label": "EMERGENCY DEPT"
+  },
+  "forecourt": {
+   "poly": [
+    [
+     56,
+     0
+    ],
+    [
+     100,
+     0
+    ],
+    [
+     100,
+     12
+    ],
+    [
+     56,
+     12
+    ]
+   ]
+  },
+  "main_road": {
+   "poly": [
+    [
+     -6,
+     56
+    ],
+    [
+     150,
+     56
+    ],
+    [
+     150,
+     70
+    ],
+    [
+     -6,
+     70
+    ]
+   ]
+  },
+  "access_road": {
+   "poly": [
+    [
+     59,
+     12
+    ],
+    [
+     85,
+     12
+    ],
+    [
+     85,
+     56
+    ],
+    [
+     59,
+     56
+    ]
+   ]
+  },
+  "service_road": {
+   "poly": [
+    [
+     17,
+     0
+    ],
+    [
+     24,
+     0
+    ],
+    [
+     24,
+     56
+    ],
+    [
+     17,
+     56
+    ]
+   ],
+   "label": "SERVICE RD"
+  },
+  "service_lane": {
+   "poly": [
+    [
+     17,
+     0
+    ],
+    [
+     57,
+     0
+    ],
+    [
+     57,
+     6
+    ],
+    [
+     17,
+     6
+    ]
+   ]
+  }
+ },
+ "lanes": {
+  "approach": {
+   "poly": [
+    [
+     0,
+     63
+    ],
+    [
+     50,
+     63
+    ],
+    [
+     50,
+     70
+    ],
+    [
+     0,
+     70
+    ]
+   ],
+   "dir": [
+    1,
+    0
+   ],
+   "label": "APPROACH (EB)"
+  },
+  "emergency_lane": {
+   "poly": [
+    [
+     60,
+     12
+    ],
+    [
+     67,
+     12
+    ],
+    [
+     67,
+     56
+    ],
+    [
+     60,
+     56
+    ]
+   ],
+   "dir": [
+    0,
+    -1
+   ],
+   "one_way": true,
+   "label": "EMERGENCY ACCESS ONLY"
+  },
+  "inbound": {
+   "poly": [
+    [
+     68,
+     12
+    ],
+    [
+     76,
+     12
+    ],
+    [
+     76,
+     56
+    ],
+    [
+     68,
+     56
+    ]
+   ],
+   "dir": [
+    0,
+    -1
+   ]
+  },
+  "outbound": {
+   "poly": [
+    [
+     76,
+     12
+    ],
+    [
+     84,
+     12
+    ],
+    [
+     84,
+     56
+    ],
+    [
+     76,
+     56
+    ]
+   ],
+   "dir": [
+    0,
+    1
+   ]
+  }
+ },
+ "dropoff_bay": {
+  "poly": [
+   [
+    84,
+    22
+   ],
+   [
+    91,
+    22
+   ],
+   [
+    91,
+    40
+   ],
+   [
+    84,
+    40
+   ]
+  ],
+  "max_dwell_s": 90,
+  "label": "DROP-OFF 90s"
+ },
+ "crossings": {
+  "P1": {
+   "poly": [
+    [
+     100,
+     56
+    ],
+    [
+     105,
+     56
+    ],
+    [
+     105,
+     70
+    ],
+    [
+     100,
+     70
+    ]
+   ],
+   "axis": "y",
+   "label": "P1"
+  },
+  "P2": {
+   "poly": [
+    [
+     68,
+     14
+    ],
+    [
+     84,
+     14
+    ],
+    [
+     84,
+     18
+    ],
+    [
+     68,
+     18
+    ]
+   ],
+   "axis": "x",
+   "label": "P2 main entrance",
+   "busy_threshold": 6
+  }
+ },
+ "monitored": [
+  "approach",
+  "emergency_lane",
+  "inbound",
+  "outbound",
+  "dropoff_bay"
+ ],
+ "speed_zones": [
+  {
+   "rect": [
+    55,
+    56,
+    90,
+    70
+   ],
+   "kmh": 28
+  },
+  {
+   "rect": [
+    56,
+    12,
+    92,
+    56
+   ],
+   "kmh": 20
+  },
+  {
+   "rect": [
+    56,
+    0,
+    100,
+    12
+   ],
+   "kmh": 12
+  }
+ ],
+ "signal": {
+  "id": "SIG-J1",
+  "green_s": 40,
+  "amber_s": 4,
+  "red_s": 36,
+  "stop_lines": [
+   {
+    "id": "EB",
+    "a": [
+     56,
+     63
+    ],
+    "b": [
+     56,
+     70
+    ],
+    "dir": [
+     1,
+     0
+    ]
+   },
+   {
+    "id": "WB",
+    "a": [
+     88,
+     56
+    ],
+    "b": [
+     88,
+     63
+    ],
+    "dir": [
+     -1,
+     0
+    ]
+   }
+  ]
+ },
+ "cameras": {
+  "CAM-01": {
+   "name": "Entrance North",
+   "covers": [
+    [
+     54,
+     6
+    ],
+    [
+     94,
+     6
+    ],
+    [
+     94,
+     72
+    ],
+    [
+     54,
+     72
+    ]
+   ],
+   "pose": {
+    "x": 72,
+    "y": -1,
+    "h": 11,
+    "look_at": [
+     72,
+     50
+    ]
+   },
+   "fov_deg": 62
+  },
+  "CAM-02": {
+   "name": "Approach West",
+   "covers": [
+    [
+     0,
+     54
+    ],
+    [
+     58,
+     54
+    ],
+    [
+     58,
+     72
+    ],
+    [
+     0,
+     72
+    ]
+   ],
+   "pose": {
+    "x": 64,
+    "y": 74,
+    "h": 9,
+    "look_at": [
+     24,
+     64
+    ]
+   },
+   "fov_deg": 58
+  }
+ },
+ "loops": {
+  "LOOP-E1": {
+   "rect": [
+    60,
+    45,
+    67,
+    51
+   ],
+   "label": "Emergency lane loop"
+  },
+  "LOOP-A1": {
+   "rect": [
+    38,
+    63,
+    44,
+    70
+   ],
+   "label": "Approach loop"
+  }
+ },
+ "paths": {
+  "east_through": [
+   [
+    -8,
+    66.5
+   ],
+   [
+    152,
+    66.5
+   ]
+  ],
+  "west_through": [
+   [
+    152,
+    59.5
+   ],
+   [
+    -8,
+    59.5
+   ]
+  ],
+  "east_to_hosp": [
+   [
+    -8,
+    66.5
+   ],
+   [
+    57,
+    66.5
+   ],
+   [
+    65,
+    64.5
+   ],
+   [
+    70.5,
+    59
+   ],
+   [
+    72,
+    52
+   ],
+   [
+    72,
+    17
+   ],
+   [
+    72.5,
+    10
+   ],
+   [
+    76,
+    7
+   ],
+   [
+    79.5,
+    9.5
+   ],
+   [
+    80,
+    16
+   ],
+   [
+    80,
+    50
+   ],
+   [
+    78.5,
+    56
+   ],
+   [
+    73,
+    59.5
+   ],
+   [
+    -8,
+    59.5
+   ]
+  ],
+  "west_to_hosp": [
+   [
+    152,
+    59.5
+   ],
+   [
+    88,
+    59.5
+   ],
+   [
+    77,
+    58.5
+   ],
+   [
+    72.5,
+    54
+   ],
+   [
+    72,
+    48
+   ],
+   [
+    72,
+    17
+   ],
+   [
+    72.5,
+    10
+   ],
+   [
+    76,
+    7
+   ],
+   [
+    79.5,
+    9.5
+   ],
+   [
+    80,
+    16
+   ],
+   [
+    80,
+    50
+   ],
+   [
+    81,
+    56
+   ],
+   [
+    86,
+    59.5
+   ],
+   [
+    152,
+    59.5
+   ]
+  ],
+  "east_dropoff": [
+   [
+    -8,
+    66.5
+   ],
+   [
+    57,
+    66.5
+   ],
+   [
+    65,
+    64.5
+   ],
+   [
+    70.5,
+    59
+   ],
+   [
+    72,
+    52
+   ],
+   [
+    72,
+    17
+   ],
+   [
+    72.5,
+    10
+   ],
+   [
+    76,
+    7
+   ],
+   [
+    79.5,
+    9.5
+   ],
+   [
+    80,
+    16
+   ],
+   [
+    80,
+    23
+   ],
+   [
+    86.5,
+    27
+   ],
+   [
+    87.5,
+    31
+   ],
+   [
+    87.5,
+    35
+   ],
+   [
+    81,
+    40
+   ],
+   [
+    80,
+    46
+   ],
+   [
+    80,
+    50
+   ],
+   [
+    78.5,
+    56
+   ],
+   [
+    73,
+    59.5
+   ],
+   [
+    -8,
+    59.5
+   ]
+  ],
+  "emerg_in": [
+   [
+    -8,
+    66.5
+   ],
+   [
+    55,
+    66.5
+   ],
+   [
+    60.5,
+    63
+   ],
+   [
+    63.5,
+    56
+   ],
+   [
+    63.5,
+    20
+   ],
+   [
+    63.5,
+    6
+   ]
+  ],
+  "stall": [
+   [
+    -8,
+    66.5
+   ],
+   [
+    55,
+    66.5
+   ],
+   [
+    60.5,
+    63
+   ],
+   [
+    63.5,
+    56
+   ],
+   [
+    63.5,
+    48.5
+   ]
+  ],
+  "wrongway": [
+   [
+    92,
+    7
+   ],
+   [
+    78,
+    5.5
+   ],
+   [
+    68,
+    6.5
+   ],
+   [
+    64.5,
+    10
+   ],
+   [
+    63.5,
+    15
+   ],
+   [
+    63.5,
+    41
+   ]
+  ]
+ },
+ "road_graph": {
+  "origin": "W",
+  "destination": "ED",
+  "nodes": {
+   "W": [
+    0,
+    66.5
+   ],
+   "SVC_S": [
+    20.5,
+    66.5
+   ],
+   "J_W": [
+    56,
+    66.5
+   ],
+   "EMG_M": [
+    63.5,
+    56
+   ],
+   "ED": [
+    63,
+    4
+   ],
+   "IN_M": [
+    72,
+    54
+   ],
+   "IN_T": [
+    72,
+    19
+   ],
+   "FORE": [
+    70,
+    8
+   ],
+   "SVC_N": [
+    20.5,
+    3
+   ],
+   "SVC_E": [
+    56,
+    3
+   ]
+  },
+  "edges": [
+   {
+    "id": "main_w",
+    "a": "W",
+    "b": "SVC_S",
+    "kmh": 40,
+    "name": "Main road"
+   },
+   {
+    "id": "main_j",
+    "a": "SVC_S",
+    "b": "J_W",
+    "kmh": 40,
+    "name": "Main road"
+   },
+   {
+    "id": "j_emg",
+    "a": "J_W",
+    "b": "EMG_M",
+    "kmh": 25,
+    "name": "Junction"
+   },
+   {
+    "id": "emerg_lane",
+    "a": "EMG_M",
+    "b": "ED",
+    "kmh": 35,
+    "name": "Emergency access lane"
+   },
+   {
+    "id": "j_in",
+    "a": "J_W",
+    "b": "IN_M",
+    "kmh": 25,
+    "name": "Junction"
+   },
+   {
+    "id": "inbound",
+    "a": "IN_M",
+    "b": "IN_T",
+    "kmh": 25,
+    "name": "General inbound lane"
+   },
+   {
+    "id": "p2_cross",
+    "a": "IN_T",
+    "b": "FORE",
+    "kmh": 12,
+    "name": "Main entrance forecourt",
+    "crossings": [
+     "P2"
+    ]
+   },
+   {
+    "id": "fore_ed",
+    "a": "FORE",
+    "b": "ED",
+    "kmh": 12,
+    "name": "Forecourt"
+   },
+   {
+    "id": "svc_up",
+    "a": "SVC_S",
+    "b": "SVC_N",
+    "kmh": 20,
+    "name": "Service road"
+   },
+   {
+    "id": "svc_lane",
+    "a": "SVC_N",
+    "b": "SVC_E",
+    "kmh": 20,
+    "name": "Service lane"
+   },
+   {
+    "id": "svc_ed",
+    "a": "SVC_E",
+    "b": "ED",
+    "kmh": 15,
+    "name": "ED rear apron"
+   }
+  ],
+  "route_names": {
+   "emerg_lane": "Emergency access lane (normal route)",
+   "inbound": "Via general inbound lane and main entrance",
+   "svc_up": "Via service road to ED rear apron"
+  }
+ },
+ "ambulance_eta_note": "ETAs are from the site boundary to the ED bay at posted speeds."
+}

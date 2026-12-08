@@ -1,0 +1,51 @@
+{
+ "id": "S1",
+ "name": "Emergency lane blocked",
+ "step": 2,
+ "expect": "alert",
+ "description": "A car turns into the emergency access lane and stops at its mouth. Turning traffic squeezes past and the approach queues during green.",
+ "duration": 80,
+ "seed": 202,
+ "signal_offset": 0,
+ "warmup": 20,
+ "arrivals": {
+  "east_through": 10,
+  "west_through": 9,
+  "east_to_hosp": 7,
+  "west_to_hosp": 2
+ },
+ "peds": {
+  "P1": 3,
+  "P2": 4
+ },
+ "scripted": [
+  {
+   "t": 2,
+   "path": "stall",
+   "kind": "car",
+   "kmh": 30,
+   "incident": "obstruction",
+   "stop_at_end": true
+  }
+ ],
+ "events": [
+  {
+   "on": "incident_start",
+   "type": "speed_cap",
+   "rect": [
+    50,
+    62,
+    74,
+    71
+   ],
+   "kmh": 6
+  }
+ ],
+ "ambulance_inbound": [
+  {
+   "id": "AMB-07",
+   "arrive_t": 62,
+   "announce_t": 30
+  }
+ ]
+}

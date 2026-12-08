@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ClearLane · Ambulance crew</title>
+<script>(function(){function a(){try{var t=new URLSearchParams(location.search).get("theme")||localStorage.getItem("cl-theme")||"dark";document.documentElement.dataset.theme=t;}catch(e){}}a();addEventListener("storage",function(e){if(e.key==="cl-theme")a();});})();</script>
+<link rel="stylesheet" href="/static/phone.css">
+</head>
+<body>
+<div class="top"><div class="logo" aria-hidden="true"></div><div><b>Ambulance crew</b><small>City General Hospital · ED access</small></div>
+  <div class="conn" id="conn"><span class="d"></span><span id="cs">offline</span></div></div>
+<div class="wrap" id="view"></div>
+<div class="foot">Advisories come from the hospital's ClearLane console. "Unconfirmed" means sensors raised it and no guard has checked yet.</div>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const e_ = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+  const embed = location.search.includes("embed");
+  const SID = (new URLSearchParams(location.search).get("s") || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+  if (!SID) {
+    document.getElementById("view").innerHTML = `<div class="join"><div class="lbl">Enter the demo code shown at the top of the operator console</div>
+      <input id="code" maxlength="12" autocapitalize="characters" autocomplete="off">
+      <button id="go" class="b primary">Join</button></div>`;
+    document.getElementById("go").onclick = () => { const v = document.getElementById("code").value.trim(); if (v) location.search = "?s=" + encodeURIComponent(v); };
+    return;
+  }
+  let ws, list = [], audio = null, armed = embed;
+  function connect(){
+    ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?role=crew&s=${SID}`);
+    ws.onopen = () => { $("conn").classList.add("on"); $("cs").textContent = "live"; };
+    ws.onclose = () => { $("conn").classList.remove("on"); $("cs").textContent = "offline"; setTimeout(connect, 1500); };
+    ws.onmessage = (ev) => {
+      const m = JSON.parse(ev.data);
+      if (m.type === "state") { list = m.crew || []; render(); }
+      else if (m.type === "crew") { list.push(m.advisory); alertMe(m.advisory.level); render(); }
+    };
+  }
+  function alertMe(level){
+    try { navigator.vibrate && navigator.vibrate(level === "clear" ? [150] : [250,100,250]); } catch (e) {}
+    document.body.classList.add("flash"); setTimeout(() => document.body.classList.remove("flash"), 2100);
+    if (!audio) return;
+    const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = level === "clear" ? 523 : 740; g.gain.value = .1;
+    o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + .3);
+  }
+  function ago(w){ const s = Math.max(0, Math.round(Date.now()/1000 - w)); return s < 60 ? `${s} s ago` : `${Math.round(s/60)} min ago`; }
+  function render(){
+    const v = $("view"), a = list[list.length - 1];
+    let html = "";
+    if (!a || a.level === "clear" || a.level === "cancelled") {
+      html += `<div class="status clear"><div class="k">ED EMERGENCY LANE</div><div class="t">Clear · normal route</div>
+        ${a ? `<p>${e_(a.text)}</p><div class="meta">updated ${ago(a.wall)}</div>` : `<p>No advisories. The emergency access lane is open.</p>`}</div>`;
+    } else {
+      html += `<div class="status ${a.level}"><div class="k">${a.level === "unconfirmed" ? "UNCONFIRMED ADVISORY" : "CONFIRMED BY HOSPITAL"}${a.unit ? ` · ${e_(a.unit)}` : ""}</div>
+        <div class="t">${e_(a.title)}</div><p>${e_(a.text)}</p>
+        ${a.route ? `<div class="route">Use<b>${e_(a.route.name)}</b><br>about ${Math.round(a.route.eta_s)} s from the site boundary</div>` : ""}
+        ${a.clear_est_s ? `<div class="meta">Expected clear in about ${Math.round(a.clear_est_s/60)} min (estimate)</div>` : ""}
+        ${a.snapshot ? `<img src="${a.snapshot}" alt="Entrance camera">` : ""}
+        <div class="meta">updated ${ago(a.wall)}</div></div>`;
+    }
+    if (!armed) html += `<button class="b arm" id="arm">Turn on sound</button>`;
+    if (list.length) html += `<h4>History</h4><div class="hist">` + [...list].reverse().map(x => `<div class="h"><span class="tg ${x.level}">${x.level.toUpperCase()}</span><span>${e_(x.title)}<br><span class="when">${ago(x.wall)}</span></span></div>`).join("") + `</div>`;
+    v.innerHTML = html;
+    if ($("arm")) $("arm").onclick = () => { try { audio = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} armed = true; render(); };
+  }
+  connect(); render(); setInterval(render, 5000);
+})();
+</script>
+</body>
+</html>

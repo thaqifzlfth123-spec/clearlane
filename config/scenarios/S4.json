@@ -1,0 +1,7 @@
+{"id":"S4","name":"Normal drop-off","step":4,"expect":"none",
+ "description":"A car stops 45 s in the drop-off bay (allowed up to 90 s), then leaves.",
+ "duration":66,"seed":505,"signal_offset":0,"warmup":20,
+ "arrivals":{"east_through":9,"west_through":9,"east_to_hosp":3,"west_to_hosp":2},
+ "peds":{"P1":3,"P2":6},
+ "scripted":[{"t":0,"path":"east_dropoff","kind":"car","kmh":32,"dwell_at":[87.5,33],"dwell_s":45}],
+ "events":[]}
