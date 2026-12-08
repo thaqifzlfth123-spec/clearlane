@@ -1,0 +1,16 @@
+# One-click deploy on Render (free plan): https://render.com/deploy?repo=https://github.com/thaqifzlfth123-spec/clearlane
+services:
+  - type: web
+    name: clearlane
+    runtime: docker
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: LLM_API_KEY
+        sync: false          # Render asks for it during setup; it is stored as a secret, never in the repo
+      - key: LLM_BASE_URL
+        value: https://generativelanguage.googleapis.com/v1beta/openai
+      - key: LLM_MODEL
+        value: gemini-3.5-flash-lite
+      - key: LLM_TIMEOUT_S
+        value: "8"
