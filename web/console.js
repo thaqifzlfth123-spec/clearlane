@@ -182,6 +182,7 @@ function buildPresenter(){
   $("speedSel").onchange = (e) => send({type:"speed", speed: +e.target.value});
   $("stopBtn").onclick = () => { storyOff(); send({type:"stop"}); };
   $("phoneBtn").onclick = () => showPhone(!$("phone").classList.contains("on"));
+  $("realBtn").href = `/real?s=${SID}`;
 }
 function play(sid, p){
   ensureAudio();

@@ -1,0 +1,5 @@
+# Only for tools/realvideo.py (offline, on a laptop). The web app does not need these.
+-r ../requirements.txt
+ultralytics>=8.3
+lap>=0.5
+opencv-python-headless>=4.9

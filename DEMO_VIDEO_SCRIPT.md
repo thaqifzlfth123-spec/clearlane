@@ -28,3 +28,11 @@ The submission needs the prototype link **or** a video that covers all four step
 - All data is synthetic, and the camera frames are marked SYNTHETIC. Say "in our synthetic tests" if you quote the numbers.
 - If the Tencent key isn't set, the card says "Template" under the brief. Set the key first so the video shows the Tencent Cloud LLM.
 - Remember the separate requirement: WorkBuddy / CodeBuddy prompt screenshots as AI proof.
+
+## Optional extra (about 30 s): real video test
+
+Use it after the close, or in Q&A when someone asks "is it all fake data?"
+
+| Do this | Say this |
+|---|---|
+| Click **Real video** (top bar of the console), press ▶. Point at the red "Pretend ambulance lane" box and at the "BLOCKING LANE" brackets when they appear at 0:07. Then point at the queue on the left and the "simple rule" counter. | "This is a real junction camera from UA-DETRAC, a public research dataset. It is not a hospital. We drew a pretend ambulance lane on it. A car detector finds every vehicle, and the same AI model from the demo scores it. After 7 seconds of a car standing still in the lane, ClearLane asks a person to check. The queue on the left fools a simple speed rule, but ClearLane stays calm about it." |

@@ -81,6 +81,7 @@ header{display:flex;align-items:center;gap:16px;height:52px;padding:0 18px;borde
 .ctl select{background:var(--seg);color:var(--text);border:0;border-radius:8px;padding:5px 8px;font-size:12px}
 .btn{border:0;background:var(--seg);border-radius:999px;padding:5px 13px;font-weight:500;font-size:12px}
 .btn:hover{filter:brightness(1.08)}
+a.btn{color:var(--text);text-decoration:none;white-space:nowrap;display:inline-block}
 
 /* layout */
 main{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(440px,1fr);gap:14px;padding:14px;flex:1;min-height:0}

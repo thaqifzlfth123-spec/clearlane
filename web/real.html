@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClearLane · Real video test</title>
+<script>try{var t=new URLSearchParams(location.search).get("theme")||localStorage.getItem("cl-theme");if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<link rel="stylesheet" href="/static/console.css">
+<link rel="stylesheet" href="/static/real.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%231d1d1f%22/%3E%3Crect x=%2214.5%22 y=%227%22 width=%223%22 height=%2218%22 rx=%221.5%22 fill=%22%23ff453a%22/%3E%3C/svg%3E">
+</head>
+<body class="real">
+<header>
+  <div class="brand"><div class="logo" aria-hidden="true"></div><div><b>ClearLane</b><small>Real video test</small></div></div>
+  <div class="rv-sp"></div>
+  <a class="btn" id="backBtn" href="/">← Live demo</a>
+  <div class="seg theme" id="themeSeg" aria-label="Theme"></div>
+</header>
+<div class="presenter">
+  <div class="line" id="line"><b class="cue">Real camera, real cars.</b> Same AI model as the live demo, run on a public traffic video instead of made-up data.</div>
+</div>
+<main class="rv-main">
+  <section class="col">
+    <div class="panel rv-videopanel">
+      <div class="ptitle">
+        <span>Camera</span><span class="muted" id="clipTitle"></span>
+        <span class="sp"></span>
+        <span id="lanePill" class="pill lane-clear"><span class="dot" style="background:currentColor"></span>Lane clear</span>
+      </div>
+      <div class="rv-stage" id="stage">
+        <video id="vid" muted playsinline preload="auto"></video>
+        <canvas id="ov"></canvas>
+        <button class="rv-big" id="bigPlay" aria-label="Play">▶</button>
+      </div>
+      <div class="rv-ctl">
+        <button class="btn" id="playBtn">▶ Play</button>
+        <span class="mono rv-time" id="tNow">00:00.0</span>
+        <div class="rv-scrub" id="scrub"><canvas id="lanes"></canvas><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Seek"></div>
+        <span class="mono rv-time muted" id="tEnd">--</span>
+        <label class="rv-chk"><input type="checkbox" id="boxesChk" checked> Boxes</label>
+      </div>
+    </div>
+    <div class="panel rv-src">
+      <div class="ptitle"><span>Where this video comes from</span></div>
+      <div class="tabbody" id="src"></div>
+    </div>
+  </section>
+  <section class="col rv-side">
+    <div class="panel">
+      <div class="ptitle"><span>ClearLane says</span><span class="sp"></span><span class="muted">AI suggests. A person decides.</span></div>
+      <div class="rv-verdict" id="verdict"></div>
+      <div class="rv-kpis">
+        <div class="kpi"><div class="k">Stopped in lane</div><div class="v" id="kStop">0<small> s</small></div></div>
+        <div class="kpi"><div class="k">Anomaly score · Isolation Forest</div><div class="v" id="kScore">--</div><canvas id="spScore"></canvas></div>
+        <div class="kpi"><div class="k">Alerts so far</div>
+          <div class="vs"><div class="naive"><div class="n" id="kNaive">0</div><div class="l">simple rule</div></div>
+          <div class="cl"><div class="n" id="kCl">0</div><div class="l">ClearLane</div></div></div></div>
+      </div>
+    </div>
+    <div class="panel rv-tlpanel">
+      <div class="ptitle"><span>What happened</span></div>
+      <div class="tabbody" id="tl"></div>
+    </div>
+  </section>
+</main>
+<script src="/static/real.js"></script>
+</body>
+</html>

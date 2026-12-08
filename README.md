@@ -150,6 +150,18 @@ From `python -m clearlane.evaluate` (written to `models/metrics.json`, shown on 
 
 These are synthetic runs on our own simulator, so quote them as such. The operator clarity test (time to the right decision, "did you know what to do?" 1 to 5) is for the mentor rounds; the Metrics tab lists the operator decision times measured in the session.
 
+## Real video test (public dataset)
+
+Everything above runs on synthetic data. To show the same AI works on real footage, the console has a **Real video** button (page `/real`). It plays a 62-second clip of a real Beijing junction from the public **UA-DETRAC** dataset (sequence MVI_39361), with detection boxes and ClearLane's verdict on top. It is not a hospital, and the page says so.
+
+- **What we did:** we drew a "pretend ambulance lane" box over one lane of the junction. Two cars wait in it for about 55 s (at a red light). ClearLane flags it after 7 s and asks a person to check. The queue on the left road makes the simple "slow car" rule ring the alarm too; ClearLane stays quiet about it because the lane box is free there.
+- **How:** `tools/realvideo.py` runs YOLO11 (Ultralytics, COCO weights) and ByteTrack on the clip, maps each car to metres on the road with a hand-drawn 4-point homography, builds the same six features every second and scores them with the same Isolation Forest (`models/obstruction_iforest.joblib`). The alert rule is the same as `edge.py`: 4 anomalous seconds in a row and the camera seeing a car stopped for 4 s or more.
+- **Why offline:** YOLO is too heavy for the free web host, so detection runs once on a laptop and the result is saved as `web/real/detrac-junction.json` (≈0.5 MB) next to a small re-encoded clip `web/real/detrac-junction.mp4` (≈1.2 MB). The browser only plays them back.
+- **Honest limits:** no traffic-light feed for this clip (ClearLane assumes the light may be red, the kindest case for queues); speeds are rough (±20 %) because the road map is hand-made; the cars in the box are really waiting at a red light, in a real ambulance lane no car should wait at all.
+- **Licence:** UA-DETRAC is free for academic research and non-commercial use with a citation: L. Wen, D. Du, Z. Cai et al., *UA-DETRAC: A New Benchmark and Protocol for Multi-Object Detection and Tracking*, CVIU 2020 ([dataset page](https://sites.google.com/view/daweidu/projects/ua-detrac)). We use it only for this non-commercial hackathon demo. Ultralytics YOLO is AGPL-3.0; it is only used by the offline tool, not by the web app.
+
+To redo it or add another clip: `pip install -r tools/requirements-video.txt`, write a clip config like `tools/clips/detrac_junction.json` (source video, lane box, queue area, 4 homography points), then `python tools/realvideo.py tools/clips/<clip>.json`. Open `/real?clip=<name>` to view it.
+
 ## 5G: what is real and what is simulated
 
 - **Simulated, and labelled SIMULATED on screen:** the 5G / 4G / batch Wi-Fi latency profiles between the roadside sensors and the edge. The numbers live in `config/network_profiles.json`. Replace them with figures from U Mobile or the Tencent mentors before quoting them.
