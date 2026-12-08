@@ -1,0 +1,99 @@
+{
+ "name": "detrac-junction",
+ "title": "Real junction camera · UA-DETRAC MVI_39361",
+ "source_file": "cache/MVI_39361.mp4",
+ "source": {
+  "dataset": "UA-DETRAC (sequence MVI_39361, test set)",
+  "where": "A road junction in Beijing, filmed from a footbridge. Not a hospital.",
+  "licence": "Free for academic research and non-commercial use; please cite the paper. Used here only as a non-commercial hackathon demo.",
+  "cite": "L. Wen, D. Du, Z. Cai et al., UA-DETRAC: A New Benchmark and Protocol for Multi-Object Detection and Tracking, CVIU 2020",
+  "url": "https://sites.google.com/view/daweidu/projects/ua-detrac"
+ },
+ "start": 0,
+ "duration": 62,
+ "width": 640,
+ "crf": 31,
+ "config_width": 960,
+ "zone_label": "Pretend ambulance lane",
+ "zone_px": [
+  [
+   598,
+   405
+  ],
+  [
+   960,
+   405
+  ],
+  [
+   960,
+   540
+  ],
+  [
+   585,
+   540
+  ]
+ ],
+ "approach_px": [
+  [
+   0,
+   165
+  ],
+  [
+   470,
+   165
+  ],
+  [
+   420,
+   540
+  ],
+  [
+   0,
+   540
+  ]
+ ],
+ "homography": {
+  "image_px": [
+   [
+    585,
+    445
+   ],
+   [
+    800,
+    445
+   ],
+   [
+    597,
+    210
+   ],
+   [
+    532,
+    210
+   ]
+  ],
+  "road_m": [
+   [
+    0,
+    0
+   ],
+   [
+    3.5,
+    0
+   ],
+   [
+    3.5,
+    -35
+   ],
+   [
+    0,
+    -35
+   ]
+  ]
+ },
+ "notes": [
+  "The lane box is drawn by us over a normal lane of this junction, to play the part of the ambulance lane.",
+  "The two cars in it are really waiting at a red light. In a real ambulance lane no car should wait at all.",
+  "There is no traffic-light feed for this clip, so ClearLane assumes the light might be red (the kindest case for queues).",
+  "Speeds come from a hand-made road map of the picture, so they are rough (about ±20 %)."
+ ],
+ "source_download": "MVI_39361 from the UA-DETRAC test set (an mp4 copy: https://github.com/Maksim339/traffic-demo-videos/releases/tag/v1). Put it in tools/clips/cache/."
+}

@@ -106,6 +106,11 @@ def marshal():
     return FileResponse(os.path.join(WEB, "marshal.html"))
 
 
+@app.get("/real")
+def real():
+    return FileResponse(os.path.join(WEB, "real.html"))
+
+
 @app.get("/crew")
 def crew():
     return FileResponse(os.path.join(WEB, "crew.html"))
