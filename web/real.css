@@ -1,5 +1,9 @@
 /* Real video test page. Builds on console.css tokens, so Dark / Light / B&W all work. */
 body.real{overflow:auto}
+/* The console moved its header styles to header.topbar and .democtl; give this page its own presenter row. */
+body.real .presenter{display:flex;align-items:center;gap:12px;padding:8px 18px;border-bottom:1px solid var(--line);background:var(--panel);min-height:44px;flex:none}
+body.real .presenter .line{flex:1;color:var(--muted);font-size:12.5px;min-width:0}
+body.real .presenter .cue{color:var(--text);font-weight:600}
 .rv-sp{flex:1}
 .rv-main{grid-template-columns:minmax(0,1.45fr) minmax(340px,1fr);align-items:start}
 .rv-videopanel{overflow:hidden}
