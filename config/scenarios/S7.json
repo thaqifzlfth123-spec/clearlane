@@ -1,0 +1,7 @@
+{"id":"S7","name":"Quick drop-off in the ambulance lane","step":4,"expect":"none",
+ "description":"Red light queue on the main road, and a car pulls into the ambulance lane, stops about 3 s to let a patient out, then drives on. A simple 'slow car' rule would ring; ClearLane watches and stays quiet.",
+ "duration":24,"seed":404,"signal_offset":64,"warmup":20,
+ "arrivals":{"east_through":10,"west_through":9,"east_to_hosp":4,"west_to_hosp":2},
+ "peds":{"P1":5,"P2":4},
+ "scripted":[{"t":0.4,"path":"emerg_in","kind":"car","kmh":22,"start_at":[63.5,54],"dwell_at":[63.5,44],"dwell_s":3,"drop_ped":true}],
+ "events":[]}

@@ -1,0 +1,39 @@
+{
+  "_note": "Demo Traffic Management Plan (TMP) summary for a JKR road-works scenario at the hospital entrance. Distances and spacings are taken from JKR Arahan Teknik (Jalan) ATJ 2C/85 (Pindaan 2017), Tables 5.2 and 5.3, for an urban low-speed road. This is NOT a Professional-Engineer-endorsed TMP; a real one is prepared by the contractor and approved by the SO/PD.",
+  "source": "JKR Arahan Teknik (Jalan) ATJ 2C/85 (Pindaan 2017), Manual on Traffic Control Devices: Temporary Signs and Work Zones Control; JKR Standard Specification for Road Works JKR/SPJ/2017, Section 19 Traffic Management",
+  "project": {
+    "title": "Road works on the main road outside the hospital entrance (demo)",
+    "location": "Hospital entrance, junction J1 (Site Config #1)",
+    "road_class": "Urban, low speed (< 60 km/h)",
+    "existing_speed_kmh": 60,
+    "work_zone_speed_kmh": 40,
+    "speed_rule": "Speed limit reduced by at most 20 km/h from the existing limit (ATJ 2C/85, 5.2.1 (c)).",
+    "tmo": "Traffic Management Officer (TMO): to be named by the contractor",
+    "inspection": "Contractor inspects the work zone twice a day (ATJ 2C/85, contractor roles)."
+  },
+  "zones": [
+    {"key": "advance", "name": "Advance warning area", "length_m": 250, "what": "Warning signs (AWAS / orang bekerja / had laju 40). At least 250 m on urban roads (5.2.1 (d))."},
+    {"key": "transition", "name": "Transition area (taper)", "length_m": 100, "what": "Cones every 5 m on the taper; blinkers every 10 m on a taper (Table 5.3)."},
+    {"key": "buffer", "name": "Buffer area", "length_m": 50, "what": "Empty space, kept free of workers and equipment; cones every 15 m (5.2.3, Table 5.3)."},
+    {"key": "work", "name": "Work area", "length_m": null, "what": "Closed to traffic; cones every 15 m, plastic barrier (interlocked) if digging < 1 m deep (5.2.4)."},
+    {"key": "termination", "name": "Termination area", "length_m": 15, "what": "Traffic returns to normal; ends at the \"PEMBINAAN TAMAT\" sign (5.2.5)."}
+  ],
+  "fit": [
+    {"tmp": "Flagman (Pengawal Bendera) at site entrances, closures and diversions", "clearlane": "The guard with the ClearLane phone. ClearLane tells them exactly when and where to go, and logs when they arrive and clear the lane."},
+    {"tmp": "Robotic flagman, installed in the transition area, 24-hour operation (2.3.2.13)", "clearlane": "The cameras and the AI watch the ambulance lane 24 hours a day and raise the alarm. A person still decides (they confirm the photo)."},
+    {"tmp": "Advance warning / variable message sign", "clearlane": "Sign VMS-1 at the entrance shows \"EMERGENCY LANE - MOVE YOUR VEHICLE NOW\" automatically, and switches off when the lane is clear."},
+    {"tmp": "Detours and diversions in the Traffic Control Plan", "clearlane": "If the lane is blocked, the ambulance crew is told the recommended side route in real time."},
+    {"tmp": "Record keeping (9.2.4): times, location, personnel, equipment, changes to temporary devices, photos with date/time/location", "clearlane": "Every alert, photo, sign change and guard action is time-stamped automatically. Download it as a work zone record below."},
+    {"tmp": "Inspection checklist: flagman present, signs, cones, road condition", "clearlane": "The live camera view lets the TMO check the entrance remotely between the twice-daily walk-round inspections."}
+  ],
+  "checklist": [
+    "Papan tanda amaran awal (AWAS) in place",
+    "Papan tanda had laju (40 km/h) in place",
+    "Kon keselamatan: 5 m on the taper, 15 m along buffer and work area",
+    "Blinkers working (10 m on taper, 30 m on straight)",
+    "Pengawal bendera (flagman) on duty, in uniform, with whistle and flag / baton light",
+    "ClearLane cameras online and guard phone connected",
+    "Ambulance lane clear and marked",
+    "\"PEMBINAAN TAMAT\" sign at the end of the termination area"
+  ]
+}
