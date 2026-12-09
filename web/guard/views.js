@@ -169,12 +169,13 @@ function renderAlert(send) {
     $("sheetLoc").textContent = esc_(cur.location);
     paintEta(cur.priority);
     if (cur.snapshot) $("snapImg").src = cur.snapshot;
-    $("sheetDo").textContent = esc_(cur.instruction);
+    $("sheetDo").textContent = cur.car_left ? "The car has driven away. Check the lane is empty, then tap “Lane is clear”."
+                                            : esc_(cur.instruction);
     $("sheetWhy").textContent = esc_(cur.brief);
     const acked = cur.state === "acknowledged";
     $("actions").innerHTML =
       `<button class="btn main" id="ack" ${acked ? "disabled" : ""}>${acked ? "On my way" : "I'm on my way"}</button>
-       <button class="btn ok" id="clr" ${acked ? "" : "disabled"}>Lane is clear</button>`;
+       <button class="btn ok ${cur.car_left ? "pulse" : ""}" id="clr" ${acked ? "" : "disabled"}>Lane is clear</button>`;
     $("ack").onclick = () => { ack(send); render(send); };
     $("clr").onclick = () => { cleared(send); render(send); };
     $("badge").style.display = "block";

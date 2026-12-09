@@ -266,7 +266,8 @@ function storyCue(){
     const a = storyAlert(), st = a && a.state, d = a && a.dispatch && dispatches.get(a.dispatch);
     if (!a || st === "open") { sub = "confirm"; cue = "Your turn: look at the photo in the Alert box, then press “Yes, send the guard”."; }
     else if (st === "dispatched" && !(d && d.state === "acknowledged")) { sub = "ack"; cue = "Now play the guard: on the phone, tap “I'm on my way”."; }
-    else if (st === "dispatched") { sub = "clear"; cue = "The guard is walking to the car. Tap “Lane is clear” on the phone when they get there."; }
+    else if (st === "dispatched" && !(d && d.car_left)) { sub = "walk"; cue = "The guard is running to the car. Wait a few seconds: the driver will see them and move."; }
+    else if (st === "dispatched") { sub = "clear"; cue = "The car drove away! On the phone, tap “Lane is clear”."; }
     else { sub = "done"; cue = "Done! Next: proof that normal traffic doesn't set off false alarms."; }
   } else if (story.n === 1) cue = "A normal afternoon: cars come and go, and ClearLane stays quiet.";
   else if (story.n === 2) cue = "Watch the ambulance lane… a car is about to stop in it.";
@@ -568,7 +569,7 @@ function guardWanted(){
   const d = ga.dispatch && dispatches.get(ga.dispatch);
   if (ga.state === "cleared" || (d && d.state === "cleared")) return {mode: "back", a: ga, label: "Marshal · lane clear"};
   if (ga.state === "dismissed") return {mode: "back", a: ga};
-  if (d && d.state === "acknowledged") return {mode: "go", a: ga, label: "Marshal · clearing"};
+  if (d && d.state === "acknowledged") return {mode: "go", a: ga, label: d.car_left ? "Marshal · car moved" : "Marshal · clearing"};
   if (d) return {mode: "alerted", a: ga, label: "Marshal · phone buzzing"};
   if (ga.escalated && ga.state === "open") return {mode: "go", a: ga, label: "Marshal · checking"};
   return {mode: "idle"};
@@ -604,6 +605,7 @@ function drawFx(now, drawn, incidentIds, S){
     else G.path = null;
     if (G.path) G.len = pathLen(G.path);
   }
+  if (want.label && G.mode === want.mode) G.label = want.label;
   let walking = false;
   if (G.path) { const dist = Math.max(0, (now - G.t0) * 0.009 * spd);   // about 9 m/s on screen: a brisk run
     const p = pointAt(G.path, dist); G.x = p[0]; G.y = p[1]; walking = p[2] && dist > 0;

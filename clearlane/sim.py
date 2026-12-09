@@ -300,6 +300,12 @@ class Sim:
         self.peds = [p for p in self.peds if (p["end"] - p["pos"]) * p["v"] > 0]
 
     # ------------------------------------------------------------------ public
+    def incident_drive_off(self):
+        """The driver sees the marshal and moves on: incident vehicles leave the lane (the console animates them away).
+        The lane is only reported clear once the marshal taps "Lane is clear" (clear_incident)."""
+        self.vehicles = [v for v in self.vehicles if not v.incident or v.kind == "ambulance"]
+        self.caps = []
+
     def clear_incident(self):
         """Marshal reports the lane cleared: incident vehicles leave, squeeze-past caps lift."""
         self.vehicles = [v for v in self.vehicles if not v.incident or v.kind == "ambulance"]

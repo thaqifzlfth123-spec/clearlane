@@ -22,6 +22,7 @@ MAX_RUN_S = 180
 FALLBACK_S = 30           # no operator answer in this many seconds -> warn crew (unconfirmed) + escalate
 PRIORITY_ETA_S = 120      # an ambulance closer than this raises open alerts to CRITICAL
 CLEAR_EST_S = 120         # planning figure shown to the crew for "clear in about"
+DRIVE_OFF_S = 8.0   # sim seconds after "I'm on my way": ~4.5 s run to the car + ~3.5 s standing there
 GUARD_TITLE = {   # plain titles for the guard's phone
     "obstruction": "A car is blocking the ambulance lane",
     "wrong_way": "A car is going the wrong way in the ambulance lane",
@@ -482,6 +483,16 @@ class Runner:
         await self.broadcast({"type": "alert_patch", "id": a["id"], "patch": {"crew": a["crew"]}}, roles=("console",))
 
     async def policies(self):
+        # The marshal reaches the car (about a 4-5 s run on the map) and stands by it for a few seconds:
+        # the driver then moves away by themselves, and the marshal can tap "Lane is clear".
+        for d in self.dispatches.values():
+            if (d["state"] == "acknowledged" and not d.get("car_left") and d.get("ack_t") is not None
+                    and self.sim and self.sim.t - d["ack_t"] >= DRIVE_OFF_S):
+                d["car_left"] = True
+                self.sim.incident_drive_off()
+                await self.log("marshal", f"Blocking vehicle left the lane after the marshal arrived ({d['id']}). Waiting for the marshal to confirm.",
+                               "ok", simple="The driver saw the guard and drove the car away. The guard can now tap “Lane is clear”.")
+                await self.broadcast({"type": "dispatch", "dispatch": d})
         if not self.sim or self.edge is None:
             return
         st = self.edge.status()
@@ -612,6 +623,7 @@ class Runner:
         elif kind == "ack" and d["state"] in ("sent", "received"):
             d["state"] = "acknowledged"
             d["ack_wall"] = now
+            d["ack_t"] = self.sim.t if self.sim else None
             await self.log("marshal", f"Marshal acknowledged {d['id']} {now - d['sent_wall']:.0f} s after dispatch, on the way", "ok",
                            simple="The guard said “I'm coming!” and is running to the car.")
         elif kind == "cleared" and d["state"] != "cleared":
