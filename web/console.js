@@ -188,9 +188,12 @@ function buildPresenter(){
   $("phoneBtn").onclick = () => showPhone(!document.body.classList.contains("phone"));
   // "More options" closes after a choice or a click elsewhere
   document.addEventListener("click", (e) => { const m = $("moreMenu"); if (m.open && !m.contains(e.target)) m.open = false; });
+  $("moreMenu").addEventListener("toggle", () => { const m = $("moreMenu"); if (!m.open) return;
+    m.classList.remove("leftopen"); if (m.querySelector(".menu").getBoundingClientRect().left < 8) m.classList.add("leftopen"); });
   ["scenarioSel","speedSel"].forEach(id => $(id).addEventListener("change", () => { $("moreMenu").open = false; }));
   $("realBtn").href = `/real?s=${SID}`;
   $("camBtn").href = `/camera?s=${SID}`;
+  $("tmpBtn").href = `/tmp-plan?s=${SID}`;
 }
 function play(sid, p){
   ensureAudio();

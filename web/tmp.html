@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClearLane · Road works plan (JKR TMP)</title>
+<script>try{var t=new URLSearchParams(location.search).get("theme")||localStorage.getItem("cl-theme");if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<link rel="stylesheet" href="/static/console.css">
+<link rel="stylesheet" href="/static/real.css">
+<link rel="stylesheet" href="/static/tmp.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%231d1d1f%22/%3E%3Crect x=%2214.5%22 y=%227%22 width=%223%22 height=%2218%22 rx=%221.5%22 fill=%22%23ff453a%22/%3E%3C/svg%3E">
+</head>
+<body class="real tmp">
+<header class="topbar">
+  <div class="brand"><div class="logo" aria-hidden="true"></div><div><b>ClearLane</b><small>Road works plan (JKR TMP)</small></div></div>
+  <div class="rv-sp"></div>
+  <a class="btn" id="backBtn" href="/">← Live demo</a>
+  <div class="seg theme" id="themeSeg" aria-label="Theme"></div>
+</header>
+<div class="presenter">
+  <div class="line"><b class="cue">When JKR road works happen near a hospital, ClearLane helps the contractor keep the ambulance lane open and keeps the records the Traffic Management Plan asks for.</b>
+    Rules from JKR ATJ 2C/85 (Pindaan 2017) and JKR/SPJ/2017 Section 19.</div>
+</div>
+
+<main class="tmp-main">
+  <section class="panel">
+    <div class="ptitle"><span>How ClearLane fits a JKR Traffic Management Plan</span></div>
+    <div class="tabbody"><table class="tmp-table" id="fit"></table></div>
+  </section>
+
+  <section class="panel">
+    <div class="ptitle"><span>Work zone layout</span><span class="muted" id="roadClass"></span></div>
+    <div class="tabbody">
+      <div class="tmp-svgwrap"><svg id="zoneSvg" viewBox="0 0 1000 230" role="img" aria-label="Work zone layout"></svg></div>
+      <div class="tmp-zones" id="zones"></div>
+      <p class="tmp-small" id="speedRule"></p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="ptitle"><span>Work zone record (filled in automatically from the demo)</span><span class="sp"></span>
+      <a class="btn" id="csvBtn" href="#">Download record (CSV)</a><button class="btn" id="printBtn" type="button">Print</button></div>
+    <div class="tabbody">
+      <div class="tmp-kpis" id="recKpis"></div>
+      <p class="tmp-small">ATJ 2C/85 section 9.2.4 asks for the time, location, people, equipment, any change to temporary signs and photos with date and time. ClearLane writes all of these down by itself. Run the demo on the <a id="demoLink" href="/">live demo page</a> and this table fills in.</p>
+      <div class="tmp-recwrap"><table class="tmp-table tmp-rec" id="rec"></table></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="ptitle"><span>Twice-daily inspection checklist</span><span class="muted" id="inspect"></span></div>
+    <div class="tabbody"><div class="tmp-check" id="check"></div></div>
+  </section>
+
+  <p class="tmp-honest" id="honest"></p>
+</main>
+<script src="/static/tmp.js"></script>
+</body>
+</html>
