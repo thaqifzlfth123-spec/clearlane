@@ -247,7 +247,7 @@ function renderStoryCtl(){
 function storyGo(n){
   if (n > STORY.length) { storyFinish(); return; }
   const ch = STORY[n-1];
-  story.on = true; story.n = n; story.t0 = performance.now(); story.sub = ""; story.doneAt = 0; story.cueSet = false;
+  story.on = true; story.n = n; story.t0 = performance.now(); story.sub = ""; story.doneAt = 0; story.cueSet = false; story.oldTl = timeline;
   tab = ch.tab; renderTabs();
   if (n >= 2) showPhone(true);
   // Step 3 continues the step-2 blockage; jumping straight to it replays S1 first.
@@ -275,10 +275,10 @@ function storyCue(){
   } else if (story.n === 1) cue = "A normal afternoon: cars come and go, and ClearLane stays quiet.";
   else if (story.n === 2) cue = "Watch the ambulance lane… a car is about to stop in it.";
   else if (story.n === 4) {
-    const w = timeline.filter(e => e.kind === "watch");
+    const w = timeline === story.oldTl ? [] : timeline.filter(e => e.kind === "watch");   // ignore the previous run's log
     if (w.some(e => e.level === "ok")) { sub = "left"; cue = "The car drove off after a few seconds. No alarm, no guard called out: ClearLane knows a quick drop-off isn't a blockage."; }
     else if (w.length) { sub = "stopped"; cue = "The car stopped in the ambulance lane to let a patient out. A simple “slow car” rule would ring the alarm now. ClearLane watches and waits."; }
-    else { sub = "wait"; cue = "Watch the ambulance lane: a car is about to pull in and drop a patient off."; }
+    else { sub = "wait"; cue = "Watch the ambulance lane: a car is pulling in to drop a patient off."; }
   }
   if (sub !== story.sub || !story.cueSet) { story.sub = sub; story.cueSet = true; setLine(ch.line, cue); }
 }

@@ -140,7 +140,8 @@ class Sim:
 
     def _spawn(self, path_name, kind="car", kmh=None, **kw):
         p = self.site["_paths"][path_name]
-        sx, sy, _ = p.at(0)
+        s0 = p.nearest_s(*kw["start_at"]) if kw.get("start_at") else 0.0   # scripted cars may start part-way along
+        sx, sy, _ = p.at(s0)
         clear = 9
         for o in self.vehicles:
             if math.hypot(o.x - sx, o.y - sy) < clear:
@@ -150,6 +151,9 @@ class Sim:
             kind = "van" if self.rng.random() < 0.15 else kind
         v = Vehicle(f"V{self.next_id}", kind, p, kmh * KMH, **kw)
         self.next_id += 1
+        if s0:
+            v.s = s0
+            v.x, v.y, v.h = p.at(s0)
         if kw.get("dwell_at"):
             v.dwell_s = p.nearest_s(*kw["dwell_at"])
             v.dwell_left = kw.get("dwell_s", 30)
@@ -204,7 +208,7 @@ class Sim:
             s = self.scripted.pop(0)
             v = self._spawn(s["path"], s.get("kind", "car"), s.get("kmh", 30),
                             incident=s.get("incident"), stop_at_end=s.get("stop_at_end", False),
-                            dwell_at=s.get("dwell_at"), dwell_s=s.get("dwell_s"), drop_ped=s.get("drop_ped", False))
+                            dwell_at=s.get("dwell_at"), dwell_s=s.get("dwell_s"), drop_ped=s.get("drop_ped", False), start_at=s.get("start_at"))
             if v is None:       # entry blocked: retry next step
                 s["t"] = t + DT
                 self.scripted.insert(0, s)
