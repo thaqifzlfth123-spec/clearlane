@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ClearLane Guard</title>
+<link rel="stylesheet" href="/static/guard/guard.css">
+</head>
+<body>
+
+<div class="phone" id="phone">
+  <div class="bar">
+    <div><h1>ClearLane Guard</h1><small id="barSub">Emergency lane · Main entrance</small></div>
+    <div class="conn"><span class="dot" id="connDot"></span><span id="fresh">Waiting</span></div>
+  </div>
+
+  <!-- LIVE TAB -->
+  <div class="screen" id="tab-live">
+    <div class="hero" id="hero">
+      <div class="k"><span class="dot live" id="heroDot"></span>EMERGENCY LANE</div>
+      <div class="v" id="heroV">Waiting for camera</div>
+      <div class="s" id="heroS">Connecting to the lane camera…</div>
+    </div>
+
+    <div class="cam">
+      <img id="camImg" src="" alt="Camera view of the emergency lane">
+      <div class="tag"><span class="dot live" style="background:#ff453a"></span>Camera</div>
+      <div class="tag r">Simulated camera</div>
+    </div>
+
+    <div class="label">Live readings</div>
+    <div class="tiles">
+      <div class="tile" id="tStop"><div class="k">Car stopped in lane</div><div class="v" id="vStop">None</div></div>
+      <div class="tile"><div class="k">Traffic light</div><div class="v" id="vSig">—</div></div>
+      <div class="tile"><div class="k">Cars arriving</div><div class="v" id="vSpeed">— <small>km/h</small></div><canvas class="spark" id="spark"></canvas></div>
+      <div class="tile" id="tAmb"><div class="k">Ambulance</div><div class="v" id="vAmb">None due</div></div>
+    </div>
+  </div>
+
+  <!-- ALERTS TAB -->
+  <div class="screen" id="tab-alerts" hidden>
+    <div class="label" style="margin-top:8px">Needs you</div>
+    <div id="alertsList"><div class="list"><div class="empty">No open alerts. You'll feel a buzz if anything comes in.</div></div></div>
+  </div>
+
+  <!-- LOG TAB -->
+  <div class="screen" id="tab-log" hidden>
+    <div class="label" style="margin-top:8px">Today</div>
+    <div class="list" id="log"></div>
+  </div>
+
+  <nav class="tabs">
+    <button class="on" data-tab="live"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>Live</button>
+    <button data-tab="alerts"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>Alerts<span class="badge" id="badge">1</span></button>
+    <button data-tab="log"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Log</button>
+  </nav>
+
+  <!-- INCOMING ALERT: full-screen sheet -->
+  <div class="sheet" id="sheet">
+    <div class="top" id="sheetTop">
+      <div class="k" id="sheetK"></div>
+      <h2 id="sheetTitle"></h2>
+      <p id="sheetLoc"></p>
+      <div class="eta" id="etaBox"><span id="etaLabel">Ambulance arriving in</span><b id="eta">--</b></div>
+    </div>
+    <div class="body">
+      <div class="cam" style="margin-top:0"><img id="snapImg" src="" alt="Snapshot from the lane camera">
+        <div class="tag">Photo at alert</div></div>
+      <div class="do"><div class="k">What to do</div><div class="v" id="sheetDo"></div>
+        <div class="why" id="sheetWhy"></div></div>
+    </div>
+    <div class="actions" id="actions"></div>
+  </div>
+
+  <!-- JOIN / DUTY overlay -->
+  <div class="overlay" id="overlay">
+    <div id="overlayInner"></div>
+  </div>
+</div>
+
+<script type="module" src="/static/guard/views.js"></script>
+</body>
+</html>
