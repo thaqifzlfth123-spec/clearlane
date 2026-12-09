@@ -193,4 +193,6 @@ vid.onseeked = () => render(true);
 document.addEventListener("keydown", (e) => { if (e.code === "Space" && e.target.tagName !== "INPUT") { e.preventDefault(); playPause(); } });
 window.addEventListener("resize", () => { if (D) { drawLanes(); lastSide = ""; render(true); } });
 function loop(){ render(false); requestAnimationFrame(loop); }
+// "Technical details (for judges)": also reveals the model's signal notes; redraw the sparkline once it is visible.
+$("rvTech").addEventListener("toggle", () => { document.body.classList.toggle("showtech", $("rvTech").open); if (D) { lastSide = ""; render(true); } });
 })();

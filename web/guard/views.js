@@ -117,6 +117,25 @@ function renderLive() {
 }
 
 // -------------------------------------------------------------- ALERT sheet
+// Live ambulance countdown for the alert sheet. The priority message only carries the ETA at the
+// moment the alert became urgent, so follow the live ambulance (same unit) when we have it, and
+// otherwise count down locally from when we first saw it.
+function sheetEta(p) {
+  if (!p) return undefined;
+  const amb = state.live && state.live.ambulance;
+  if (amb && (!p.unit || amb.id === p.unit) && amb.status !== "arrived") return amb.eta_s;   // null = held in traffic
+  if (p.eta_s == null) return null;
+  if (p._seenAt == null) p._seenAt = performance.now();
+  return Math.max(0, p.eta_s - (performance.now() - p._seenAt) / 1000);
+}
+function paintEta(p) {
+  const etaBox = $("etaBox"), eta = sheetEta(p);
+  if (eta === undefined) { etaBox.style.display = "none"; return; }
+  $("etaLabel").textContent = eta != null ? "Ambulance arriving in" : "Ambulance";
+  $("eta").textContent = eta != null ? fmt(eta) : "Held in traffic";
+  etaBox.style.display = "";
+}
+
 function renderAlert(send) {
   const sheet = $("sheet");
   const esc = state.esc;
@@ -128,14 +147,7 @@ function renderAlert(send) {
     $("sheetK").textContent = `Please check on site · ${esc.id}`;
     $("sheetTitle").textContent = esc_(esc.title);
     $("sheetLoc").textContent = esc_(esc.location);
-    const etaBox = $("etaBox");
-    if (esc.priority && esc.priority.eta_s != null) {
-      $("etaLabel").textContent = "Ambulance arriving in";
-      $("eta").textContent = fmt(esc.priority.eta_s);
-      etaBox.style.display = "";
-    } else {
-      etaBox.style.display = "none";
-    }
+    paintEta(esc.priority);
     if (esc.snapshot) $("snapImg").src = esc.snapshot;
     $("sheetDo").textContent = "Look at the lane and confirm whether a vehicle is really blocking it.";
     $("sheetWhy").textContent = `The operator has not answered in ${esc.after_s} s. Your check decides.`;
@@ -155,25 +167,15 @@ function renderAlert(send) {
     $("sheetK").textContent = `Confirmed by control room · ${cur.id}`;
     $("sheetTitle").textContent = esc_(cur.title);
     $("sheetLoc").textContent = esc_(cur.location);
-    const etaBox = $("etaBox");
-    if (cur.priority && cur.priority.eta_s != null) {
-      $("etaLabel").textContent = "Ambulance arriving in";
-      $("eta").textContent = fmt(cur.priority.eta_s);
-      etaBox.style.display = "";
-    } else if (cur.priority) {
-      $("etaLabel").textContent = "Ambulance";
-      $("eta").textContent = "Held in traffic";
-      etaBox.style.display = "";
-    } else {
-      etaBox.style.display = "none";
-    }
+    paintEta(cur.priority);
     if (cur.snapshot) $("snapImg").src = cur.snapshot;
-    $("sheetDo").textContent = esc_(cur.instruction);
+    $("sheetDo").textContent = cur.car_left ? "The car has driven away. Check the lane is empty, then tap “Lane is clear”."
+                                            : esc_(cur.instruction);
     $("sheetWhy").textContent = esc_(cur.brief);
     const acked = cur.state === "acknowledged";
     $("actions").innerHTML =
       `<button class="btn main" id="ack" ${acked ? "disabled" : ""}>${acked ? "On my way" : "I'm on my way"}</button>
-       <button class="btn ok" id="clr" ${acked ? "" : "disabled"}>Lane is clear</button>`;
+       <button class="btn ok ${cur.car_left ? "pulse" : ""}" id="clr" ${acked ? "" : "disabled"}>Lane is clear</button>`;
     $("ack").onclick = () => { ack(send); render(send); };
     $("clr").onclick = () => { cleared(send); render(send); };
     $("badge").style.display = "block";
@@ -218,6 +220,12 @@ setInterval(() => {
     state.live.ambulance.eta_s = Math.max(0, state.live.ambulance.eta_s - 1);
   }
   renderLive();
+  // keep the alert sheet's ambulance countdown running (only the number, so buttons are not redrawn)
+  if ($("sheet").classList.contains("open")) {
+    const p = state.esc && (!state.current || state.current.state === "cleared") ? state.esc.priority
+            : state.current && state.current.state !== "cleared" ? state.current.priority : null;
+    if (p) paintEta(p);
+  }
 }, 1000);
 
 // -------------------------------------------------------------- boot

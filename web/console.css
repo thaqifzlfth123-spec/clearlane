@@ -297,3 +297,111 @@ table.m td.n{font-family:var(--mono);text-align:right}
   main{grid-template-columns:68% 32%}
   .bottom{grid-template-columns:repeat(4,1fr)}
 }
+
+/* =================================================================
+   Friendly layout for first-time users (overrides the rules above)
+   ================================================================= */
+body{height:auto;min-height:100vh;grid-template-rows:56px auto auto auto auto;grid-template-columns:minmax(0,1fr);align-content:start}
+.democtl{gap:10px;position:relative;z-index:6}
+.democtl .sp{flex:1}
+.steps{flex-wrap:wrap}
+.step{font-size:13px}
+
+/* "More options" dropdown: sits on top of the page only while open */
+.more{position:relative}
+.more>summary{list-style:none;cursor:pointer;user-select:none}
+.more>summary::-webkit-details-marker{display:none}
+.more[open]>summary{background:var(--primary);color:var(--on-primary)}
+.more .menu{position:absolute;right:0;top:calc(100% + 8px);z-index:40;min-width:330px;background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:8px;box-shadow:0 18px 50px rgba(0,0,0,.28);display:flex;flex-direction:column;gap:2px}
+.more .mrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 8px;border-radius:9px}
+.more .mrow:hover{background:var(--panel2)}
+.more .mlabel{font-size:12.5px;color:var(--muted);display:flex;gap:6px;align-items:center;white-space:nowrap}
+.more .mlinks{display:flex;gap:6px}
+.more select{background:var(--seg);color:var(--text);border:0;border-radius:8px;padding:5px 8px;font-size:12px}
+
+/* "Right now" bar: the first thing a newcomer reads */
+.nowbar{display:flex;align-items:center;gap:16px;margin:14px 14px 0;padding:12px 18px;border-radius:var(--radius);border:1px solid var(--line);background:var(--panel);box-shadow:var(--shadow)}
+.nowstate{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;flex:none;min-width:170px}
+.nowstate .dot{width:12px;height:12px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 5px var(--ok-bg)}
+.nowtext{min-width:0;display:flex;flex-direction:column;gap:3px}
+.nowmain{font-size:15px;font-weight:500}
+.nowcue{font-size:13px;color:var(--muted)}
+.nowcue b{color:var(--text)}
+.nowlast{display:inline-block;margin-left:4px}
+.nowbar.lane-clear .nowstate{color:var(--ok-tx)}
+.nowbar.lane-blocked{border-color:var(--crit);background:var(--crit-bg)}
+.nowbar.lane-blocked .nowstate{color:var(--crit-tx)}
+.nowbar.lane-blocked .nowstate .dot{background:var(--crit);box-shadow:0 0 0 5px var(--crit-bg);animation:pulse 1.4s infinite}
+.nowbar.lane-unverified{border-color:var(--warn);background:var(--warn-bg)}
+.nowbar.lane-unverified .nowstate{color:var(--warn-tx)}
+.nowbar.lane-unverified .nowstate .dot{background:var(--warn);box-shadow:0 0 0 5px var(--warn-bg)}
+[data-theme="mono"] .nowbar.lane-blocked{background:#000;color:#fff;border-color:#000}
+[data-theme="mono"] .nowbar.lane-blocked .nowstate,[data-theme="mono"] .nowbar.lane-blocked .nowcue,[data-theme="mono"] .nowbar.lane-blocked .nowcue b{color:#fff}
+[data-theme="mono"] .nowbar.lane-blocked .nowstate .dot{background:#fff;box-shadow:none}
+[data-theme="mono"] .nowbar.lane-unverified{background:#fff;border:1.5px dashed #000}
+[data-theme="mono"] .nowbar.lane-clear .nowstate .dot{background:#000;box-shadow:none}
+
+/* main row: map | alert | phone, nothing stacked on top of anything */
+main{grid-template-columns:minmax(0,1.25fr) minmax(360px,1fr)}
+body.phone main{grid-template-columns:minmax(0,1.25fr) minmax(360px,1fr) 300px}
+.col-alert{min-width:0}
+.mapwrap{height:auto;min-height:440px;max-height:none}
+.alertpanel{max-height:none;flex:1;order:0}
+.alertpanel .card{padding:14px}
+#phone{display:none;flex-direction:column;justify-content:flex-start;align-items:center;overflow:visible;min-height:auto}
+body.phone #phone{display:flex}
+.phonecol{max-width:300px}
+.phonebody{max-width:280px;min-height:0;height:min(600px,calc(100vh - 230px));aspect-ratio:auto}
+
+/* alert card, plain words first */
+.chead{align-items:center}
+.urg{font-size:11.5px;letter-spacing:.01em;padding:4px 9px}
+.ctitle{font-size:17px}
+.prio{display:inline-block;margin-top:6px}
+.ask{margin:12px 0 6px;font-size:13px;color:var(--muted)}
+.ask:empty{display:none}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.top2{grid-template-columns:1fr}
+.techdet{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
+.techdet>summary{cursor:pointer;font-size:12.5px;color:var(--muted);font-weight:600;padding:4px 0;list-style:none}
+.techdet>summary::-webkit-details-marker{display:none}
+.techdet>summary::after{content:" ▾"}
+.techdet[open]>summary::after{content:" ▴"}
+.techdet .csub{margin:6px 0}
+.techdet .lat{margin-top:8px}
+
+/* bottom: story on the left, technical details folded away */
+.bottom{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);max-height:none;align-items:start}
+.bcard{max-height:none}
+.bcard-results .tabbody{max-height:300px;overflow:auto}
+.techcard{display:block;overflow:hidden}
+.techcard>summary{cursor:pointer;list-style:none;border-bottom:0}
+.techcard>summary::-webkit-details-marker{display:none}
+.techcard[open]>summary{border-bottom:1px solid var(--line)}
+.techcard .chev{margin-left:auto;color:var(--muted);transition:transform .15s}
+.techcard[open] .chev{transform:rotate(180deg)}
+.techbody{padding:6px 0 12px}
+.techbody .blurb{padding:8px 14px 0;font-size:12.5px}
+#runName.tech-only{display:none}
+
+/* small messages sit at the bottom, away from the controls */
+.toast{top:auto;bottom:22px;font-size:13px;padding:7px 14px}
+
+@media (max-width:1500px){
+  body.phone main{grid-template-columns:minmax(0,1fr) minmax(340px,.9fr)}
+  body.phone #phone{grid-column:1 / -1;justify-content:center}
+}
+@media (max-width:1100px){
+  main,body.phone main{grid-template-columns:1fr}
+  .bottom{grid-template-columns:1fr}
+  .nowbar{flex-direction:column;align-items:flex-start;gap:6px}
+}
+
+/* Technical notes in "What happened" only show while the judges' panel is open */
+.tl .tech{display:none}
+body.showtech .tl .tech{display:block}
+
+/* Clickable "Play full demo" button in the status bar, plus a stronger Play chip in the step bar */
+.nowplay{font:inherit;font-weight:600;font-size:14px;cursor:pointer;border:0;border-radius:999px;padding:7px 16px;margin:0 6px 0 0;background:var(--primary);color:var(--on-primary);box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.nowplay:hover{filter:brightness(1.1)}
+#chips .chip[data-act="play"]:not(.playing){background:var(--primary);color:var(--on-primary);border-color:transparent;font-weight:600}

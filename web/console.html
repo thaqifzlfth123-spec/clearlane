@@ -18,27 +18,34 @@
   <div class="clock" id="clock">--:--:--</div>
 </header>
 <div class="democtl">
-  <nav class="steps" id="steps"></nav>
-  <div class="net">
-    <span class="simlabel" title="Latency profiles are simulated. Replace the numbers in config/network_profiles.json with U Mobile figures.">SIMULATED</span>
-    <div class="seg" id="netSeg"></div>
-  </div>
   <div class="ctl" id="chips"></div>
+  <nav class="steps" id="steps"></nav>
+  <div class="sp"></div>
+  <button class="btn" id="stopBtn">Stop</button>
+  <details class="more" id="moreMenu">
+    <summary class="btn">More options ▾</summary>
+    <div class="menu">
+      <div class="mrow"><span class="mlabel">Play one situation</span><select id="scenarioSel" title="Any scenario"></select></div>
+      <div class="mrow"><span class="mlabel">Replay speed</span><select id="speedSel" title="Replay speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></div>
+      <div class="mrow net"><span class="mlabel">Network <span class="simlabel" title="Latency profiles are simulated. Replace the numbers in config/network_profiles.json with U Mobile figures.">SIMULATED</span></span><div class="seg" id="netSeg"></div></div>
+      <div class="mrow"><span class="mlabel">Phones</span><button class="btn" id="phoneBtn">Show phones</button></div>
+      <div class="mrow"><span class="mlabel">Other demos</span><span class="mlinks"><a class="btn" id="realBtn" href="/real" title="The same AI on a real traffic video from a public dataset">Real video</a><a class="btn" id="camBtn" href="/camera" title="Live on-device camera detection">Live camera</a></span></div>
+    </div>
+  </details>
   <div class="line" id="line"></div>
-  <div class="ctl">
-    <select id="scenarioSel" title="Any scenario"></select>
-    <select id="speedSel" title="Replay speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select>
-    <button class="btn" id="stopBtn">Stop</button>
-    <button class="btn" id="phoneBtn">Show phones</button>
-    <a class="btn" id="realBtn" href="/real" title="The same AI on a real traffic video from a public dataset">Real video</a>
-    <a class="btn" id="camBtn" href="/camera" title="Live on-device camera detection">Live camera</a>
-  </div>
 </div>
+<section class="nowbar lane-clear" id="nowbar">
+  <div class="nowstate"><span class="dot"></span><span id="nowWord">All clear</span></div>
+  <div class="nowtext">
+    <div class="nowmain" id="nowMain">The ambulance lane is free. Nothing needs you right now.</div>
+    <div class="nowcue" id="nowCue">New here? <button class="nowplay" type="button">▶ Play full demo</button> Watch a one-minute story of how ClearLane works.</div>
+  </div>
+</section>
 <main>
   <section class="col col-main">
     <div class="panel mapwrap">
       <div class="ptitle">
-        <span>Live view · simulated hospital entrance</span><span id="runName" class="muted"></span>
+        <span>Live view of the hospital entrance</span><span class="muted">(simulated)</span><span id="runName" class="muted tech-only"></span>
         <span class="sp"></span>
         <span id="sigPill" class="pill"></span>
       </div>
@@ -48,51 +55,44 @@
     </div>
     <div id="sensors" hidden></div>
   </section>
-  <section class="col col-side">
-    <div id="phone"><div class="phonecol">
-      <div class="seg phonetabs" id="phoneTabs"><button data-ph="marshal" class="on">Marshal phone</button><button data-ph="crew">Ambulance crew</button></div>
-      <div class="phonebody"><iframe id="phoneFrame" title="Marshal phone"></iframe><iframe id="crewFrame" title="Ambulance crew" style="display:none"></iframe></div>
-    </div></div>
+  <section class="col col-alert">
     <div class="panel alertpanel">
-      <div class="ptitle"><span>Alert</span><span class="sp"></span><span class="muted">AI suggests. A person decides.</span></div>
+      <div class="ptitle"><span>Alert</span><span class="sp"></span><span class="muted">The AI suggests. A person decides.</span></div>
       <div class="alertq" id="alertq"></div>
       <div class="card" id="card"></div>
     </div>
   </section>
+  <section class="col col-side" id="phone"><div class="phonecol">
+    <div class="seg phonetabs" id="phoneTabs"><button data-ph="marshal" class="on">Guard's phone</button><button data-ph="crew">Ambulance crew</button></div>
+    <div class="phonebody"><iframe id="phoneFrame" title="Guard's phone"></iframe><iframe id="crewFrame" title="Ambulance crew" style="display:none"></iframe></div>
+  </div></section>
 </main>
 <section class="bottom">
-  <div class="panel bcard">
-    <div class="ptitle">What's happening</div>
-    <div class="bbody"><p class="blurb">The latest events appear in Results → Incident timeline.</p></div>
-  </div>
-  <div class="panel bcard">
-    <div class="ptitle">What the AI checks</div>
-    <div class="bbody">
-      <div class="kpis">
-        <div class="kpi"><div class="k">Approach speed</div><div class="v" id="kSpeed">--<small> km/h</small></div><canvas id="spSpeed"></canvas></div>
-        <div class="kpi"><div class="k">Queued vehicles</div><div class="v" id="kQueue">--</div><canvas id="spQueue"></canvas></div>
-        <div class="kpi"><div class="k">How unusual this looks (AI model)</div><div class="v" id="kScore">--<small id="kScoreNote"></small></div><canvas id="spScore"></canvas></div>
-        <div class="kpi"><div class="k">Alerts this run</div>
-          <div class="vs"><div class="naive"><div class="n" id="kNaive">0</div><div class="l">simple rule</div></div>
-          <div class="cl"><div class="n" id="kCl">0</div><div class="l">ClearLane</div></div></div></div>
-      </div>
-    </div>
-  </div>
-  <div class="panel bcard">
-    <div class="ptitle">How 5G is used</div>
-    <div class="bbody"><p class="blurb">Cameras and phones connect over the mobile network, so a guard on foot and an ambulance on the road get the alert. Delays in this replay are simulated; the guard phone delivery time is measured live.</p></div>
-  </div>
-  <div class="panel bcard">
-    <div class="ptitle">Results</div>
+  <div class="panel bcard bcard-results">
+    <div class="ptitle">What happened</div>
     <div class="bbody bbody-results">
       <div class="tabs" id="tabs">
-        <button data-tab="timeline" class="on">Incident timeline</button>
-        <button data-tab="net">5G &amp; latency</button>
-        <button data-tab="metrics">Metrics</button>
+        <button data-tab="timeline" class="on">Step by step</button>
+        <button data-tab="metrics">False alarms avoided</button>
+        <button data-tab="net">How fast (5G)</button>
       </div>
       <div class="tabbody" id="tabbody"></div>
     </div>
   </div>
+  <details class="panel techcard" id="techCard">
+    <summary class="ptitle">Technical details (for judges) <span class="chev">▾</span></summary>
+    <div class="techbody">
+      <div class="kpis">
+        <div class="kpi"><div class="k">Approach speed</div><div class="v" id="kSpeed">--<small> km/h</small></div><canvas id="spSpeed"></canvas></div>
+        <div class="kpi"><div class="k">Queued vehicles</div><div class="v" id="kQueue">--</div><canvas id="spQueue"></canvas></div>
+        <div class="kpi"><div class="k">Anomaly score (Isolation Forest)</div><div class="v" id="kScore">--<small id="kScoreNote"></small></div><canvas id="spScore"></canvas></div>
+        <div class="kpi"><div class="k">Alerts this run</div>
+          <div class="vs"><div class="naive"><div class="n" id="kNaive">0</div><div class="l">simple rule</div></div>
+          <div class="cl"><div class="n" id="kCl">0</div><div class="l">ClearLane</div></div></div></div>
+      </div>
+      <p class="blurb muted">How 5G is used: cameras and phones connect over the mobile network, so a guard on foot and an ambulance on the road get the alert. Delays in this replay are simulated; the guard phone delivery time is measured live.</p>
+    </div>
+  </details>
 </section>
 <div class="toast" id="toast"></div>
 <script src="/static/console.js"></script>
