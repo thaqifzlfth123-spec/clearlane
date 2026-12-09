@@ -30,7 +30,12 @@ body.real .presenter .cue{color:var(--text);font-weight:600}
 .rv-verdict.alert .big{color:var(--crit-tx)}
 .rv-verdict.watch .big{color:var(--warn-tx)}
 .rv-verdict ul{margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:12px}
-.rv-kpis{display:grid;grid-template-columns:1fr 1.3fr 1.2fr}
+.rv-kpis{display:grid;grid-template-columns:1fr}
+.rv-kpis-tech{grid-template-columns:1.3fr 1.2fr}
+.rv-tech{margin-top:0;padding-top:0;border-top:1px solid var(--line)}
+.rv-tech summary{padding:10px 14px}
+body.real .rv-verdict .why .tech{display:none}
+body.real.showtech .rv-verdict .why .tech{display:block}
 .rv-kpis .kpi+.kpi{border-top:0;border-left:1px solid var(--line)}
 .rv-tlpanel .tabbody{max-height:230px}
 .tl.future{opacity:.28}
