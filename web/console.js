@@ -229,7 +229,7 @@ function updateNow(force){
   $("nowbar").className = "nowbar lane-" + (NOW[st] ? st : "clear");
   $("nowWord").textContent = n.w;
   $("nowMain").textContent = n.m;
-  const cue = nowCue ? `<b>${esc(nowCue)}</b>` : (story.on ? "" : `New here? Press <b>▶ Play full demo</b> to watch a one-minute story of how ClearLane works.`);
+  const cue = nowCue ? `<b>${esc(nowCue)}</b>` : (story.on ? "" : `New here? <button class="nowplay" type="button">▶ Play full demo</button> Watch a one-minute story of how ClearLane works.`);
   $("nowCue").innerHTML = [cue, latest && !nowCue ? `<span class="nowlast">Latest: ${esc(latest)}</span>` : ""].filter(Boolean).join(" ");
 }
 function renderSteps(){
@@ -796,3 +796,9 @@ window.addEventListener("resize", () => { cur && updateKpis(); });
   const tc = document.getElementById("techCard");
   if (tc) tc.addEventListener("toggle", () => document.body.classList.toggle("showtech", tc.open));
 })();
+
+// The big "▶ Play full demo" button inside the status bar starts the same demo as the one in the step bar.
+document.getElementById("nowCue").addEventListener("click", (e) => {
+  if (!e.target.closest(".nowplay")) return;
+  const b = document.querySelector('#chips [data-act="play"]'); if (b) b.click();
+});
