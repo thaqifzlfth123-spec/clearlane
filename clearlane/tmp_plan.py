@@ -17,6 +17,7 @@ PLAN_PATH = os.path.join(HERE, "..", "config", "tmp_plan.json")
 # timeline kind -> (who did it, which equipment / device)
 WHO = {
     "alert": ("ClearLane AI", "Cameras CAM-01 / CAM-02"),
+    "watch": ("ClearLane AI", "Cameras CAM-01 / CAM-02"),
     "naive": ("Simple speed rule (comparison only)", "Loop detector"),
     "operator": ("Control room operator", "ClearLane console"),
     "marshal": ("Flagman / guard (Pengawal Bendera)", "Guard phone"),

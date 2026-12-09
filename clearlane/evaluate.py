@@ -6,7 +6,7 @@
   ClearLane alert counts, unverified ones included. Compared with the naive
   rule "any vehicle under 10 km/h for 5 s" on the same runs.
 - Recall and latency: 10 blocked-lane (S1) and 10 wrong-way (S2) variants.
-- Also runs the 7 named scenarios and checks each gives its expected result.
+- Also runs the 8 named scenarios and checks each gives its expected result.
 """
 import json
 import os
@@ -56,7 +56,7 @@ def main(n_normal=50, n_inc=10, seed=99):
                 lat[kind].append(a[0]["recv"] - truth[0]["t"])
             fp_inc += len([x for x in alerts_of(outs) if x["type"] != kind])
     named = {}
-    for sid in ["S0", "S1", "S2", "S3", "S4", "S5", "S6"]:
+    for sid in ["S0", "S1", "S2", "S3", "S4", "S5", "S6", "S7"]:
         sc = load_scenario(sid)
         edge, sim, outs = run_fast(site, sc, model)
         a = alerts_of(outs)

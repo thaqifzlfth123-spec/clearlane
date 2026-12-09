@@ -14,6 +14,7 @@ import time
 from collections import OrderedDict
 
 from . import diversion, llm
+from .geometry import point_in_poly
 from .edge import Edge
 from .sim import Sim, load_scenario, ROOT
 from .snapshot import render, to_data_url
@@ -23,6 +24,7 @@ FALLBACK_S = 30           # no operator answer in this many seconds -> warn crew
 PRIORITY_ETA_S = 120      # an ambulance closer than this raises open alerts to CRITICAL
 CLEAR_EST_S = 120         # planning figure shown to the crew for "clear in about"
 DRIVE_OFF_S = 8.0   # sim seconds after "I'm on my way": ~4.5 s run to the car + ~3.5 s standing there
+PERSIST_S = 4       # same as the edge: a car must stand still at least this long before an alert
 GUARD_TITLE = {   # plain titles for the guard's phone
     "obstruction": "A car is blocking the ambulance lane",
     "wrong_way": "A car is going the wrong way in the ambulance lane",
@@ -30,7 +32,8 @@ GUARD_TITLE = {   # plain titles for the guard's phone
 SIMPLE_SCENARIO = {"S0": "a normal, busy afternoon", "S1": "a car stops where ambulances need to go",
                    "S2": "a car drives in the wrong way", "S3": "cars waiting at a red light",
                    "S4": "someone dropping off a patient", "S5": "one sensor is giving old news",
-                   "S6": "a car blocks the lane while people are crossing"}
+                   "S6": "a car blocks the lane while people are crossing",
+                   "S7": "a car pops into the ambulance lane to drop off a patient, and cars wait at a red light"}
 SIGN_TEXT = {"obstruction": "EMERGENCY LANE - MOVE YOUR VEHICLE NOW", "wrong_way": "WRONG WAY - STOP - REVERSE OUT"}
 HD_MBPS_PER_CAM = 4.0     # continuous 1080p H.264, for the bandwidth comparison
 
@@ -119,6 +122,7 @@ class Runner:
         self.last_frame = None
         self.crew = []
         self.sign = {"on": False, "text": "", "alert": None}
+        self._short_stops = {}
 
     def snapshot_state(self):
         return {"type": "state", "alerts": list(self.alerts.values()), "timeline": self.timeline,
@@ -216,6 +220,7 @@ class Runner:
                     for o in outs:
                         await self.on_output(o, proc_ms)
                 await self.policies()
+                await self.watch_short_stops()
                 if not self.script_end_marked and self.sim.t >= self.sc["duration"]:
                     self.script_end_marked = True
                     await self.log("scenario", f"End of {self.sc['id']} script (traffic keeps running)", "muted",
@@ -481,6 +486,33 @@ class Runner:
                        "review" if level == "unconfirmed" else "ok", simple=simple)
         await self.broadcast({"type": "crew", "advisory": adv}, roles=("console", "crew"))
         await self.broadcast({"type": "alert_patch", "id": a["id"], "patch": {"crew": a["crew"]}}, roles=("console",))
+
+    async def watch_short_stops(self):
+        """Plain-words narration for a car that stops briefly in the ambulance lane (e.g. a drop-off).
+        Nothing here raises an alert: the edge decides that. It only explains why there was no alarm."""
+        if not self.sim:
+            return
+        seen = self._short_stops
+        now_ids = set()
+        for v in self.sim.vehicles:
+            if v.kind == "ambulance" or v.incident or not point_in_poly(v.x, v.y, self.sim.lane_poly):
+                continue
+            now_ids.add(v.id)
+            st = seen.get(v.id)
+            if v.v < 0.3 and st is None:
+                seen[v.id] = {"t": self.sim.t, "left": False}
+                await self.log("watch", f"{v.id} stopped in the emergency lane (drop-off?). Watching; no alert below "
+                                        f"{PERSIST_S} s stopped plus model agreement.", "muted",
+                               simple="A car stopped in the ambulance lane to let someone out. ClearLane is watching, "
+                                      "but a short stop like this is normal, so no alarm yet.")
+        moving = {v.id for v in self.sim.vehicles if v.v > 1.0}
+        for vid, st in list(seen.items()):
+            if not st["left"] and (vid not in now_ids or vid in moving):
+                st["left"] = True
+                took = self.sim.t - st["t"]
+                await self.log("watch", f"{vid} moved on after a {took:.0f} s stop in the emergency lane. No alert raised, guard not disturbed.",
+                               "ok", simple=f"The car drove off after stopping for about {took:.0f} seconds. No alarm, and nobody "
+                                            f"was called out. That's a false alarm ClearLane avoided.")
 
     async def policies(self):
         # The marshal reaches the car (about a 4-5 s run on the map) and stands by it for a few seconds:

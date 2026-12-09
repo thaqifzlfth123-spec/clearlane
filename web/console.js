@@ -14,7 +14,7 @@ const STEPS = [
   {n:3, name:"A person checks, the guard clears it", line:"“The AI suggests. A person decides. Nothing reaches the ground team until the operator confirms.”",
    chips:[{sid:"S6", p:"5g", label:"S6 Blocked lane", sub:"busy crossing"}, {sid:"S1", p:"5g", label:"S1 Blocked lane", sub:"quiet crossing"}, {sid:"S6", p:"5g", label:"S6 No guard answers", sub:"wait 30 s"}], phone:true},
   {n:4, name:"No false alarms", line:"“A dumb rule would have called security three times in that minute. We called them zero times, and asked a human when the data didn't agree.”",
-   chips:[{sid:"S3", p:"5g", label:"S3 Red-light queue"}, {sid:"S4", p:"5g", label:"S4 Drop-off 45 s"}, {sid:"S5", p:"5g", label:"S5 Stale loop"}], tab:"metrics"},
+   chips:[{sid:"S7", p:"5g", label:"S7 Quick drop-off in the lane"}, {sid:"S3", p:"5g", label:"S3 Red-light queue"}, {sid:"S4", p:"5g", label:"S4 Drop-off 45 s"}, {sid:"S5", p:"5g", label:"S5 Stale loop"}], tab:"metrics"},
 ];
 
 // ------------------------------------------------------------------ themes
@@ -205,7 +205,7 @@ const STORY = [
   {n:1, sid:"S0", tab:"timeline", line: STEPS[0].line},
   {n:2, sid:"S1", tab:"timeline", line:"“Now a car stops in the emergency lane. ClearLane spots it from the existing cameras and checks it against the lane sensor.”"},
   {n:3, sid:null, tab:"timeline", line: STEPS[2].line},
-  {n:4, sid:"S3", tab:"metrics",  line: STEPS[3].line},
+  {n:4, sid:"S7", tab:"metrics",  line: STEPS[3].line},
 ];
 const story = {on:false, n:0, t0:0, sub:"", doneAt:0};
 let nowCue = "";
@@ -274,7 +274,12 @@ function storyCue(){
     else { sub = "done"; cue = "Done! Next: proof that normal traffic doesn't set off false alarms."; }
   } else if (story.n === 1) cue = "A normal afternoon: cars come and go, and ClearLane stays quiet.";
   else if (story.n === 2) cue = "Watch the ambulance lane… a car is about to stop in it.";
-  else if (story.n === 4) cue = "Cars waiting at a red light. A simple rule would panic here. ClearLane stays calm.";
+  else if (story.n === 4) {
+    const w = timeline.filter(e => e.kind === "watch");
+    if (w.some(e => e.level === "ok")) { sub = "left"; cue = "The car drove off after a few seconds. No alarm, no guard called out: ClearLane knows a quick drop-off isn't a blockage."; }
+    else if (w.length) { sub = "stopped"; cue = "The car stopped in the ambulance lane to let a patient out. A simple “slow car” rule would ring the alarm now. ClearLane watches and waits."; }
+    else { sub = "wait"; cue = "Watch the ambulance lane: a car is about to pull in and drop a patient off."; }
+  }
   if (sub !== story.sub || !story.cueSet) { story.sub = sub; story.cueSet = true; setLine(ch.line, cue); }
 }
 setInterval(() => storyTick(), 500);   // keeps the story moving even after a replay has stopped sending frames
@@ -291,7 +296,8 @@ function storyTick(){
       else if (performance.now() - story.doneAt > 5000) return storyGo(4);
     }
   }
-  if (story.n === 4 && run.id === "S3" && run.t >= run.duration) return storyFinish();
+  if (story.n === 4) storyCue();
+  if (story.n === 4 && run.id === "S7" && run.t >= run.duration) return storyFinish();
 }
 function showPhone(on){
   if (on && !$("phoneFrame").src) { $("phoneFrame").src = `/marshal?embed=1&s=${SID}`; $("crewFrame").src = `/crew?embed=1&s=${SID}`; }
@@ -617,6 +623,11 @@ function drawFx(now, drawn, incidentIds, S){
       rest.forEach((q, i) => i ? g.lineTo(X(q[0]), Y(q[1])) : g.moveTo(X(q[0]), Y(q[1]))); g.stroke(); g.restore(); }
     if (G.mode === "back" && !walking && dist > 0) { G.path = null; G.mode = "idle"; G.label = null; } }
   drawGuard(G, now, walking);
+  // a car stopped briefly in the ambulance lane (drop-off): show that ClearLane sees it but stays calm
+  const ws = timeline.filter(e => e.kind === "watch");
+  const lastW = ws[ws.length - 1];
+  if (lastW && lastW.level !== "ok") { const vid = String(lastW.text).split(" ")[0], v = drawn.get(vid);
+    if (v) chip("Quick drop-off · watching, no alarm", X(v.x) + 12, Y(v.y) - 8, theme === "mono" ? "#000" : "#ffd60a", "#000", false); }
 }
 function drawGuard(G, now, walking){
   const px = X(G.x), py = Y(G.y) + (walking ? Math.sin(now/70) * 0.8 : 0), r = Math.max(5, 0.7*T.s);

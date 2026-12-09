@@ -70,7 +70,7 @@ class Signal:
 class Vehicle:
     __slots__ = ("id", "kind", "path", "s", "v", "v_des", "L", "W", "x", "y", "h",
                  "stop_s", "dwell_s", "dwell_left", "dwelling", "incident", "ignore_signal",
-                 "stop_at_end", "stopped_since", "entered_lane_at", "done", "pause_used")
+                 "stop_at_end", "stopped_since", "entered_lane_at", "done", "pause_used", "drop_ped")
 
     def __init__(self, vid, kind, path, v_des, **kw):
         self.id = vid
@@ -91,6 +91,7 @@ class Vehicle:
         self.entered_lane_at = None
         self.done = False
         self.pause_used = False
+        self.drop_ped = kw.get("drop_ped", False)     # a passenger gets out when the car stops (drop-off)
         self.x, self.y, self.h = path.at(0)
 
 
@@ -203,7 +204,7 @@ class Sim:
             s = self.scripted.pop(0)
             v = self._spawn(s["path"], s.get("kind", "car"), s.get("kmh", 30),
                             incident=s.get("incident"), stop_at_end=s.get("stop_at_end", False),
-                            dwell_at=s.get("dwell_at"), dwell_s=s.get("dwell_s"))
+                            dwell_at=s.get("dwell_at"), dwell_s=s.get("dwell_s"), drop_ped=s.get("drop_ped", False))
             if v is None:       # entry blocked: retry next step
                 s["t"] = t + DT
                 self.scripted.insert(0, s)
@@ -246,6 +247,9 @@ class Sim:
             if v.dwell_s is not None and v.dwell_left > 0 and v.s >= v.dwell_s - 0.6 and v.v < 0.6:
                 v.v = 0.0
                 v.dwelling = True
+                if v.drop_ped:          # the passenger walks from the car door to the hospital entrance
+                    v.drop_ped = False
+                    self.peds.append({"c": None, "axis": "y", "pos": v.y, "end": 9.0, "lat": v.x + 2.6, "v": -1.4})
             if v.stop_s is not None and v.s >= v.stop_s - 0.4:
                 v.s = min(v.s, v.stop_s)
                 if v.v < 0.5:
