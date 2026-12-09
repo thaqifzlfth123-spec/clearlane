@@ -237,8 +237,8 @@ function storyCue(){
   if (story.n === 3) {
     const a = storyAlert(), st = a && a.state, d = a && a.dispatch && dispatches.get(a.dispatch);
     if (!a || st === "open") { sub = "confirm"; cue = "Your turn: check the photo, then press Confirm on the alert card."; }
-    else if (st === "dispatched" && !(d && d.state === "acknowledged")) { sub = "ack"; cue = "On the marshal phone (right), tap Acknowledge."; }
-    else if (st === "dispatched") { sub = "clear"; cue = "The marshal is on the way. Tap Lane cleared on the phone once they reach the car."; }
+    else if (st === "dispatched" && !(d && d.state === "acknowledged")) { sub = "ack"; cue = "On the marshal phone, tap “I'm on my way”."; }
+    else if (st === "dispatched") { sub = "clear"; cue = "The marshal is on the way. Tap “Lane is clear” on the phone once they reach the car."; }
     else { sub = "done"; cue = "Lane clear. Next: the false-alarm guard."; }
   } else if (story.n === 2) cue = "Watch the emergency lane…";
   else if (story.n === 4) cue = "Normal traffic that fools a simple rule:";
