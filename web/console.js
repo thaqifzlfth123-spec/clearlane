@@ -95,7 +95,7 @@ fetch("/api/bootstrap").then(r => r.json()).then(d => {
   $("siteName").textContent = d.site.name + " · synthetic data"; $("siteName").title = $("siteName").textContent;
   $("sess").innerHTML = `Demo code <b>${SID}</b>`;
   $("sess").title = `Open ${location.origin}/marshal?s=${SID} (guard) or ${location.origin}/crew?s=${SID} (ambulance) on a phone, or enter code ${SID} there.`;
-  buildTheme(); buildHeader(); buildPresenter(); connect(); renderCard(); renderTab();
+  buildTheme(); buildHeader(); buildPresenter(); connect(); renderCard(); renderTab(); showPhone(true);
   requestAnimationFrame(draw);
   if (!d.metrics) pollMetrics();
 });
@@ -123,12 +123,13 @@ function onMsg(m){
       break;
     case "frame": onFrame(m); break;
     case "alert": {
+      if (!m.alert) { send({type:"ping", t0: performance.now()}); break; }
       const isNew = !alerts.has(m.alert.id);
       alerts.set(m.alert.id, m.alert); selected = m.alert.id;
       if (isNew) {
         beep(m.alert.urgency);
-        if (m.alert.type === "wrong_way") session.push({profile: m.alert.network, total: m.alert.latency.total_s,
-          travelled: m.alert.latency.travelled_at_alert_m, scenario: run && run.id});
+        if (m.alert.type === "wrong_way") session.push({profile: m.alert.network, total: (m.alert.latency||{}).total_s,
+          travelled: (m.alert.latency||{}).travelled_at_alert_m, scenario: run && run.id});
       }
       renderCard(); updateCounters(); if (tab === "net") renderTab();
       break; }
@@ -139,6 +140,7 @@ function onMsg(m){
     case "dispatch": dispatches.set(m.dispatch.id, m.dispatch); renderCard(); break;
     case "status": if (run) run.status = m.status; break;
     case "crew": crew.push(m.advisory); if (m.advisory.alert_id === selected) renderCard(); break;
+    case "live_status": break;  // camera status relayed; alerts arrive via "alert"
   }
   if (m.type !== "frame") storyTick();
 }
@@ -183,6 +185,7 @@ function buildPresenter(){
   $("stopBtn").onclick = () => { storyOff(); send({type:"stop"}); };
   $("phoneBtn").onclick = () => showPhone(!$("phone").classList.contains("on"));
   $("realBtn").href = `/real?s=${SID}`;
+  $("camBtn").href = `/camera?s=${SID}`;
 }
 function play(sid, p){
   ensureAudio();
@@ -198,8 +201,8 @@ const STORY = [
 ];
 const story = {on:false, n:0, t0:0, sub:"", doneAt:0};
 function setLine(txt, cue){
-  $("line").innerHTML = (cue ? `<b class="cue">${esc(cue)}</b> ` : "") + esc(txt || "");
-  $("line").title = $("line").textContent;
+  if ($("line")) { $("line").innerHTML = (cue ? `<b class="cue">${esc(cue)}</b> ` : "") + esc(txt || "");
+  $("line").title = $("line").textContent; }
 }
 function renderSteps(){
   const live = story.on || story.n > STORY.length;
@@ -619,7 +622,7 @@ function renderCard(){
   }
   const tr = a.track || {}, lat = a.latency || {}, trust = a.trust || {};
   const d = a.dispatch && dispatches.get(a.dispatch);
-  const ago = a.latency ? `event at ${fmtT(lat.event_start ?? a.evidence_ts)}` : "";
+  const ago = a.latency && (lat.event_start != null || a.evidence_ts != null) ? `event at ${fmtT(lat.event_start ?? a.evidence_ts)}` : "";
   const conf = Math.round((a.confidence || 0)*100);
   const tri = a.triage || {};
   const routes = (a.diversion && a.diversion.routes) || [];
@@ -628,8 +631,8 @@ function renderCard(){
   const rt = routes.map(r => `<div class="route ${r.status}"><span class="ic">${{recommended:"✓",rejected:"✕",blocked:"✕",ok:"·"}[r.status]}</span><span>${r.status==="recommended"?"<b>":""}${esc(r.name)}${r.status==="recommended"?"</b>":""}${r.reason?`<span class="why">${esc(r.reason)}</span>`:""}</span><span class="eta">${r.eta_s.toFixed(0)} s${r.delta_s?` (+${r.delta_s.toFixed(0)})`:""}</span></div>`).join("");
   const latBoxes = [];
   if (lat.detect_window_s != null) latBoxes.push(["Event → evidence", fmtDur(lat.detect_window_s), a.type==="wrong_way"?"rule window":"model persistence"]);
-  latBoxes.push(["Network", fmtDur(lat.network_s), esc((a.network||"").replace(" (simulated)","")), lat.network_s > 2 ? "bad" : "good"]);
-  latBoxes.push(["Edge compute", `${(lat.edge_proc_ms||0).toFixed(1)} ms`, "measured"]);
+  if (lat.network_s != null) latBoxes.push(["Network", fmtDur(lat.network_s), esc((a.network||"").replace(" (simulated)","")), lat.network_s > 2 ? "bad" : "good"]);
+  if (lat.edge_proc_ms != null) latBoxes.push(["Edge compute", `${lat.edge_proc_ms.toFixed(1)} ms`, "measured"]);
   if (lat.total_s != null) latBoxes.push(["Event → console", fmtDur(lat.total_s), "", lat.total_s > 5 && a.type==="wrong_way" ? "bad" : "good"]);
   if (lat.travelled_at_alert_m != null) latBoxes.push(["Car travelled", `${lat.travelled_at_alert_m.toFixed(1)} m`, "into lane at alert", lat.travelled_at_alert_m > 8 ? "bad" : "good"]);
   if (a.operator_s != null) latBoxes.push(["Operator", `${a.operator_s.toFixed(1)} s`, "to confirm"]);
@@ -660,8 +663,8 @@ function renderCard(){
     ${banner}
     <div class="top2 ${heroTwo?"wide":""}">
     <div class="hero ${heroTwo?"two":""}">
-      <figure><img src="${a.snapshot.url}" alt="Edge snapshot"><figcaption>At alert · ${fmtBytes(a.snapshot.bytes)} · uplink ${a.snapshot.upload_ms.toFixed(0)} ms</figcaption></figure>
-      ${heroTwo ? `<figure><img src="${a.fresh_snapshot.url}" alt="Fresh frame"><figcaption>Fresh frame now · ${a.fresh_snapshot.upload_ms.toFixed(0)} ms</figcaption></figure>` : ""}
+      <figure><img src="${a.snapshot.url}" alt="Edge snapshot"><figcaption>${a.snapshot.bytes != null ? `At alert · ${fmtBytes(a.snapshot.bytes)} · uplink ${(a.snapshot.upload_ms||0).toFixed(0)} ms` : "Live camera snapshot"}</figcaption></figure>
+      ${heroTwo ? `<figure><img src="${a.fresh_snapshot.url}" alt="Fresh frame"><figcaption>Fresh frame now · ${(a.fresh_snapshot.upload_ms||0).toFixed(0)} ms</figcaption></figure>` : ""}
     </div>
     <div class="brief ${tri.pending?"loading":""}">
       <div class="h">Triage brief</div>
@@ -676,7 +679,7 @@ function renderCard(){
       <div class="box"><h4>${a.type==="wrong_way" ? "Wrong-way rule (geometry, not AI)" : a.source==="loop" ? "What the anomaly model says" : "Why the model flagged it"}</h4>
         ${a.type==="wrong_way" ? `<div class="ex">Heading ${tr.heading_deg}° vs lane direction ${tr.lane_dir_deg}°</div><div class="ex">${tr.samples} consecutive samples against the flow at ${tr.kmh} km/h</div><div class="ex">${tr.travelled_in_lane_m} m into the lane when the rule fired</div>`
           : a.source==="loop" ? `<div class="ex">Raised by a LOOP-E1 claim, not by the model</div><div class="ex">Model score ${(a.score||0).toFixed(2)}: ${(a.score||0) >= 0.6 ? "anomalous" : "traffic looks normal"}</div>`
-          : (ex || `<div class="ex">Anomaly score ${a.score} (alert at 0.60, held 4 s)</div>`)}
+          : (ex || (a.score != null ? `<div class="ex">Anomaly score ${a.score} (alert at 0.60, held 4 s)</div>` : `<div class="ex">${esc(a.source || "On-device detection")}</div>`))}
         ${a.type!=="wrong_way" && a.score!=null ? `<div class="note" style="margin-top:4px">Isolation Forest score ${a.score.toFixed(2)} · source: ${esc(a.source)}</div>` : ""}
       </div>
     </div>

@@ -218,6 +218,10 @@ class Runner:
                 if self.last_frame and self.last_frame["t"] != last_push:
                     last_push = self.last_frame["t"]
                     await self.broadcast(self.frame_msg(), roles=("console",))
+                    now_wall = time.time()
+                    if not hasattr(self, "_guard_wall") or now_wall - self._guard_wall >= 1:
+                        self._guard_wall = now_wall
+                        await self.broadcast(self.guard_live_msg(), roles=("marshal",))
                 if self.sim.t >= MAX_RUN_S:
                     self.status = "ended"
                     await self.broadcast({"type": "status", "status": "ended"})
@@ -238,6 +242,30 @@ class Runner:
                         "marshal_rtt_ms": self.marshal_rtt_ms},
                 "run": {"id": self.sc["id"], "name": self.sc["name"], "duration": self.sc["duration"],
                         "speed": self.speed, "status": self.status, "t": self.sim.t}}
+
+    def guard_live_msg(self):
+        if not self.sim or self.edge is None:
+            return {"type": "guard_live", "lane": "idle"}
+        st = self.edge.status()
+        amb = (st["ambulances"] or [None])[0]
+        cam = st["sensors"].get("CAM-01", {})
+        msg = {"type": "guard_live", "lane": self.lane["state"],
+               "stopped_s": (self.edge.last_features or {}).get("emerg_stationary_s", 0),
+               "approach_kmh": (self.edge.last_features or {}).get("approach_kmh"),
+               "signal": self.last_frame["signal"]["phase"] if self.last_frame else None,
+               "ambulance": amb, "camera_age_s": cam.get("age_s"), "camera_stale": cam.get("stale"),
+               "server_time": time.time(), "simulated": True}
+        try:
+            now = time.time()
+            if not hasattr(self, "_guard_still_at") or now - self._guard_still_at >= 5:
+                self._guard_still_at = now
+                if self.last_frame:
+                    img = render(self.site, "CAM-01", self.last_frame,
+                                 when=self.wall_base + self.last_frame["t"], overlay={"lane": True})
+                    msg["camera_still"] = to_data_url(img)[0]
+        except Exception:
+            pass
+        return msg
 
     # ------------------------------------------------------------ edge outputs
     def frame_at(self, ts):
@@ -341,6 +369,41 @@ class Runner:
         if a["status"] == "VERIFIED":
             await self.set_sign(a)
 
+    async def live_alert(self, msg):
+        """Create an alert from the on-device live camera and broadcast to console."""
+        n = sum(1 for k in self.alerts if k.startswith("LIVE-"))
+        aid = f"LIVE-{n + 1:03d}"
+        label = msg.get("label", "vehicle")
+        stopped = msg.get("stopped_s", 0)
+        a = {
+            "id": aid,
+            "type": "obstruction",
+            "status": "VERIFIED",
+            "urgency": "HIGH",
+            "state": "open",
+            "title": "Vehicle stopped in the emergency lane (live camera)",
+            "location": "Live camera zone",
+            "source": "On-device AI (COCO-SSD)",
+            "snapshot": {"url": msg.get("snapshot")},
+            "triage": {"brief": f"Live camera: a {label} has been stopped in the lane for {stopped} s.",
+                       "source": "Rule text"},
+            "diversion": None,
+            "shown_wall": time.time(),
+            "latency": {},
+            "trust": {"inputs": []},
+            "network": "Live camera",
+            "confidence": msg.get("score", 0),
+            "score": None,
+            "track": None,
+            "explain": [],
+            "crew": [],
+        }
+        self.alerts[aid] = a
+        self.lane = {"state": "blocked", "since": self.sim.t if self.sim else None, "alert": aid}
+        await self.log("alert", f"{aid} {a['title']}", "warn", alert=aid,
+                       simple=f"A live camera saw a {label} stopped in the lane for {stopped} seconds!")
+        await self.broadcast({"type": "alert", "alert": a}, roles=("console",))
+
     async def enrich_verified(self, a):
         a["snapshot"] = self.snapshot(a, self.sim.t)
         a["diversion"] = diversion.check(self.site, {"emerg_lane"}, self.edge.status()["peds"])
@@ -415,6 +478,8 @@ class Runner:
         await self.broadcast({"type": "alert_patch", "id": a["id"], "patch": {"crew": a["crew"]}}, roles=("console",))
 
     async def policies(self):
+        if not self.sim or self.edge is None:
+            return
         st = self.edge.status()
         near = [u for u in st["ambulances"] if u["status"] == "held" or (u.get("eta_s") is not None and u["eta_s"] <= PRIORITY_ETA_S)]
         for a in list(self.alerts.values()):
@@ -504,6 +569,9 @@ class Runner:
     async def more_evidence(self, aid):
         a = self.alerts.get(aid)
         if not a or not self.sim:
+            if a:
+                await self.log("operator", f"No fresh frame available for {aid} (no replay running).", "muted",
+                               simple="This alert came from the live camera, so there's no simulated fresh frame to fetch.")
             return
         tr = self.edge.trust()
         snap = self.snapshot(a, self.sim.t, fresh=True)

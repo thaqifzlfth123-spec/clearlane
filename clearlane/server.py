@@ -103,7 +103,12 @@ def console():
 
 @app.get("/marshal")
 def marshal():
-    return FileResponse(os.path.join(WEB, "marshal.html"))
+    return FileResponse(os.path.join(WEB, "guard", "index.html"))
+
+
+@app.get("/camera")
+def camera():
+    return FileResponse(os.path.join(WEB, "camera", "index.html"))
 
 
 @app.get("/real")
@@ -137,6 +142,8 @@ async def ws_endpoint(ws: WebSocket):
     runner.clients[ws] = role
     runner.last_seen = time.time()
     await runner.send(ws, runner.snapshot_state())
+    if role == "marshal":
+        await runner.send(ws, runner.guard_live_msg())
     try:
         while True:
             msg = json.loads(await ws.receive_text())
@@ -166,6 +173,11 @@ async def ws_endpoint(ws: WebSocket):
                 await runner.dismiss(msg["id"], by="marshal")
             elif t in ("received", "ack", "cleared"):
                 await runner.marshal(msg)
+            elif t == "live_alert":
+                await runner.live_alert(msg)
+                await runner.send(ws, {"type": "live_ack", "t0": msg.get("t0")})
+            elif t == "live_status":
+                await runner.broadcast(msg, roles=("console", "marshal"))
     except WebSocketDisconnect:
         pass
     finally:
