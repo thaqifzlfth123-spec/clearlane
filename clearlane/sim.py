@@ -155,7 +155,8 @@ class Sim:
             v.s = s0
             v.x, v.y, v.h = p.at(s0)
         if kw.get("dwell_at"):
-            v.dwell_s = p.nearest_s(*kw["dwell_at"])
+            da = kw["dwell_at"]
+            v.dwell_s = p.length if da == "end" else p.nearest_s(*da)   # "end" = wait at the end of the path
             v.dwell_left = kw.get("dwell_s", 30)
         if v.stop_at_end:
             v.stop_s = p.length

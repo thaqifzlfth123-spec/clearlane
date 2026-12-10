@@ -68,16 +68,6 @@
   </div></section>
 </main>
 <section class="bottom">
-  <div class="panel bcard">
-    <div class="ptitle">Trust &amp; privacy</div>
-    <div class="bbody">
-      <p class="blurb"><b>What we detect:</b> vehicles stopped in the marked emergency lane, and wrong-way movement. We do <b>not</b> use face recognition.</p>
-      <p class="blurb"><b>Number plates:</b> read only to contact a registered driver; matched against the hospital's own permit list; kept 24 h per incident; personal data under Malaysia's PDPA 2010 (as amended 2024). Production would need a privacy notice at the entrance and a named data protection officer.</p>
-      <p class="blurb"><b>Human control:</b> automatic steps are low-risk (sign, message). Towing/escalation always needs a person. Stale or conflicting data always goes to a person.</p>
-      <p class="blurb"><b>Signs:</b> wording is bilingual (BM/EN). Production sign faces to be designed by a traffic engineer against JKR Arahan Teknik (Jalan) traffic-sign standards. Any pole/cabling work on a public road would need an approved Traffic Management Plan.</p>
-      <p class="blurb muted"><b>Real vs simulated:</b> detection — real on /camera and /real; scripted in demo scenarios. Plates — simulated ANPR feed. SMS — simulated, not sent. 5G — alert delivery time measured on the guard phone; network slicing proposed, not tested.</p>
-    </div>
-  </div>
   <div class="panel bcard bcard-results">
     <div class="ptitle">What happened</div>
     <div class="bbody bbody-results">
@@ -89,6 +79,7 @@
       <div class="tabbody" id="tabbody"></div>
     </div>
   </div>
+  <div class="sidecards">
   <details class="panel techcard" id="techCard">
     <summary class="ptitle">Technical details (for judges) <span class="chev">▾</span></summary>
     <div class="techbody">
@@ -103,8 +94,19 @@
       <p class="blurb muted">How 5G is used: cameras and phones connect over the mobile network, so a guard on foot and an ambulance on the road get the alert. Delays in this replay are simulated; the guard phone delivery time is measured live.</p>
     </div>
   </details>
+  <details class="panel techcard" id="trustCard">
+    <summary class="ptitle">Trust &amp; privacy <span class="chev">▾</span></summary>
+    <div class="techbody">
+      <p class="blurb"><b>What we detect:</b> vehicles stopped in the marked emergency lane, and wrong-way movement. We do <b>not</b> use face recognition.</p>
+      <p class="blurb"><b>Number plates:</b> read only to contact a registered driver; matched against the hospital's own permit list; kept 24 h per incident; personal data under Malaysia's PDPA 2010 (as amended 2024). Production would need a privacy notice at the entrance and a named data protection officer.</p>
+      <p class="blurb"><b>Human control:</b> automatic steps are low-risk (sign, message). Towing/escalation always needs a person. Stale or conflicting data always goes to a person.</p>
+      <p class="blurb"><b>Signs:</b> wording is bilingual (BM/EN). Production sign faces to be designed by a traffic engineer against JKR Arahan Teknik (Jalan) traffic-sign standards. Any pole/cabling work on a public road would need an approved Traffic Management Plan.</p>
+      <p class="blurb muted"><b>Real vs simulated:</b> detection — real on /camera and /real; scripted in demo scenarios. Plates — simulated ANPR feed. SMS — simulated, not sent. 5G — alert delivery time measured on the guard phone; network slicing proposed, not tested.</p>
+    </div>
+  </details>
+  </div>
 </section>
 <div class="toast" id="toast"></div>
-<script src="/static/console.js?v=11"></script>
+<script src="/static/console.js?v=12"></script>
 </body>
 </html>
