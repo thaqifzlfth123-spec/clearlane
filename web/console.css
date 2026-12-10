@@ -410,3 +410,6 @@ body.showtech .tl .tech{display:block}
 
 /* When the controls wrap onto a second row, open the "More options" menu to the right so it stays on screen */
 .more.leftopen .menu{right:auto;left:0}
+
+/* right column of the bottom row: technical details and trust & privacy, stacked */
+.sidecards{display:flex;flex-direction:column;gap:14px;min-width:0}

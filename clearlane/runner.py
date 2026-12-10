@@ -36,7 +36,8 @@ SIMPLE_SCENARIO = {"S0": "a normal, busy afternoon", "S1": "a car stops where am
                    "S4": "someone dropping off a patient", "S5": "one sensor is giving old news",
                    "S6": "a car blocks the lane while people are crossing",
                    "S7": "a car pops into the ambulance lane to drop off a patient, and cars wait at a red light"}
-SIGN_TEXT = {"obstruction": "EMERGENCY LANE - MOVE YOUR VEHICLE NOW", "wrong_way": "WRONG WAY - STOP - REVERSE OUT"}
+SIGN_TEXT = {"obstruction": "LALUAN KECEMASAN - ALIHKAN KENDERAAN / EMERGENCY LANE - MOVE YOUR VEHICLE NOW",
+             "wrong_way": "SALAH ARAH - BERHENTI / WRONG WAY - STOP - REVERSE OUT"}
 HD_MBPS_PER_CAM = 4.0     # continuous 1080p H.264, for the bandwidth comparison
 
 
