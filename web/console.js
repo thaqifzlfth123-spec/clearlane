@@ -653,6 +653,13 @@ function drawDeparting(now){
 }
 
 // ------------------------------------------------------------------ alert card
+function vehLine(a){
+  const v = a.vehicle;
+  if (!v) return "";
+  if (!v.plate) return `<div class="veh">Vehicle: <b>Plate not read</b></div>`;
+  const cat = v.category ? v.category.charAt(0).toUpperCase() + v.category.slice(1) : "Unknown";
+  return `<div class="veh">Vehicle: <b>${esc(v.plate)}</b> · ${esc(cat)} · ${esc(v.plate_source || "")}</div>`;
+}
 function renderQueue(){
   const list = [...alerts.values()];
   $("alertq").innerHTML = list.length > 1 ? list.map(a => `<button class="aq ${a.id===selected?"sel":""} ${["cleared","dismissed"].includes(a.state)?"closed":""}" data-id="${a.id}">${a.id} · ${a.state}</button>`).join("") : "";
@@ -705,6 +712,7 @@ function renderCard(){
       <div><div class="ctitle">${esc(what)}</div>
         ${a.priority ? `<span class="prio">An ambulance is ${a.priority.eta_s != null ? `coming in ${Math.round(a.priority.eta_s)} seconds` : "waiting to get in"}</span>` : ""}</div>
     </div>
+    ${vehLine(a)}
     <div class="ask">${a.state === "open" ? "Is this real? Look at the photo, then choose:" : ""}</div>
     <div class="actions">
       <button class="act primary" id="bConfirm" ${a.status==="VERIFIED" && a.state==="open" ? "" : "disabled"}>Yes, send the guard</button>

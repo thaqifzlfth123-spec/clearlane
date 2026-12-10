@@ -161,6 +161,12 @@ async def ws_endpoint(ws: WebSocket):
     await runner.send(ws, runner.snapshot_state())
     if role == "marshal":
         await runner.send(ws, runner.guard_live_msg())
+        try:
+            auto = runner.auto_status_msg()
+            if auto:
+                await runner.send(ws, auto)
+        except Exception:
+            pass
     try:
         while True:
             msg = json.loads(await ws.receive_text())

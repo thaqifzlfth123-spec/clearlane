@@ -1,0 +1,51 @@
+{
+ "id": "S9",
+ "name": "Quiet night block",
+ "step": 2,
+ "expect": "alert",
+ "description": "A car turns into the emergency access lane and stops at its mouth on a quiet night with low traffic. An ambulance is inbound.",
+ "duration": 80,
+ "seed": 909,
+ "signal_offset": 0,
+ "warmup": 20,
+ "arrivals": {
+  "east_through": 5,
+  "west_through": 4,
+  "east_to_hosp": 3,
+  "west_to_hosp": 1
+ },
+ "peds": {
+  "P1": 3,
+  "P2": 4
+ },
+ "scripted": [
+  {
+   "t": 2,
+   "path": "stall",
+   "kind": "car",
+   "kmh": 30,
+   "incident": "obstruction",
+   "stop_at_end": true
+  }
+ ],
+ "events": [
+  {
+   "on": "incident_start",
+   "type": "speed_cap",
+   "rect": [
+    50,
+    62,
+    74,
+    71
+   ],
+   "kmh": 6
+  }
+ ],
+ "ambulance_inbound": [
+  {
+   "id": "AMB-09",
+   "arrive_t": 62,
+   "announce_t": 30
+  }
+ ]
+}

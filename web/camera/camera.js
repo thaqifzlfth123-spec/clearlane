@@ -148,7 +148,8 @@ async function detect() {
     alertSent = true;
     const d = next.find(x => x.still) || next[0];
     const snap = snapshot(d);
-    send({ type: "live_alert", label: d.class, score: Math.round(d.score * 100) / 100, stopped_s: Math.round(stoppedS * 10) / 10, snapshot: snap, t0: performance.now() });
+    const plate = ($("plateInput").value || "").trim();
+    send({ type: "live_alert", label: d.class, score: Math.round(d.score * 100) / 100, stopped_s: Math.round(stoppedS * 10) / 10, snapshot: snap, plate, t0: performance.now() });
     setStatus(`Alert sent: ${d.class} stopped ${Math.round(stoppedS)} s`);
   }
 

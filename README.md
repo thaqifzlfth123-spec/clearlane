@@ -130,7 +130,7 @@ Guards and the traffic team stay the primary users (the brief names them, and ju
 | **Ambulance crew advisory** (`/crew`) | After a confirm: "Main bay blocked: use side route", the recommended route from the diversion check, "clear in about 2 min (estimate)" and the snapshot. "Main bay clear" when the marshal clears it, "Cancelled" if a report turns out false. | Sent on a person's confirm |
 | **No-guard fallback** | If a verified alert has no answer for 30 s, the crew gets an advisory marked **UNCONFIRMED**, and the alert is escalated to the on-site marshal's phone: **Confirmed on site** dispatches as normal, **Nothing there** dismisses it (and sends the crew "Cancelled"). The operator can still act at any time. Unverified alerts (stale or conflicting sensors) never trigger the fallback. | The marshal's on-site check |
 | **Ambulance priority** | A simulated ambulance dispatch feed (`AMB-FEED`, 1 Hz) gives each inbound unit's ETA. When one is under 2 minutes away, or held in traffic, open alerts jump to CRITICAL and say so on the card and the marshal phone. | Automatic, it only re-orders |
-| **Entrance sign VMS-1** | On a verified blockage the sign at the lane mouth shows "EMERGENCY LANE - MOVE YOUR VEHICLE NOW" (wrong-way: "WRONG WAY - STOP - REVERSE OUT"), and goes blank when cleared or dismissed. | Automatic: low risk, no person needed |
+| **Entrance sign VMS-1** | On a verified blockage the sign at the lane mouth shows "LALUAN KECEMASAN - ALIHKAN KENDERAAN / EMERGENCY LANE - MOVE VEHICLE" (wrong-way: "SALAH ARAH - BERHENTI / WRONG WAY - STOP"), and goes blank when cleared or dismissed. | Automatic: low risk, no person needed |
 
 The 30 s window, the 2 minute priority threshold and the "about 2 min" clear estimate are planning figures at the top of `clearlane/runner.py` (`FALLBACK_S`, `PRIORITY_ETA_S`, `CLEAR_EST_S`). The ambulance feed is synthetic; a real deployment would take it from the ambulance service's dispatch system.
 
@@ -172,6 +172,20 @@ Everything above runs on synthetic data. To show the same AI works on real foota
 - **Licence:** UA-DETRAC is free for academic research and non-commercial use with a citation: L. Wen, D. Du, Z. Cai et al., *UA-DETRAC: A New Benchmark and Protocol for Multi-Object Detection and Tracking*, CVIU 2020 ([dataset page](https://sites.google.com/view/daweidu/projects/ua-detrac)). We use it only for this non-commercial hackathon demo. Ultralytics YOLO is AGPL-3.0; it is only used by the offline tool, not by the web app.
 
 To redo it or add another clip: `pip install -r tools/requirements-video.txt`, write a clip config like `tools/clips/detrac_junction.json` (source video, lane box, queue area, 4 homography points), then `python tools/realvideo.py tools/clips/<clip>.json`. Open `/real?clip=<name>` to view it.
+
+## Trust and privacy
+
+The bottom row of the console has a **Trust & privacy** panel with the same plain-wording style as the other cards. The detail:
+
+- **What we detect:** vehicles stopped in the marked emergency lane, and wrong-way movement. We do **not** use face recognition.
+- **Number plates:** read only to contact a registered driver; matched against the hospital's own permit list; kept 24 h per incident; personal data under Malaysia's PDPA 2010 (as amended 2024). Production would need a privacy notice at the entrance and a named data protection officer.
+- **Human control:** automatic steps are low-risk (sign, message). Towing/escalation always needs a person. Stale or conflicting data always goes to a person.
+- **Signs:** wording is bilingual (BM/EN). Production sign faces to be designed by a traffic engineer against JKR Arahan Teknik (Jalan) traffic-sign standards. Any pole/cabling work on a public road would need an approved Traffic Management Plan.
+- **What is real vs simulated:**
+  - **Detection** — real on `/camera` (live on-device) and `/real` (public-dataset clip); scripted in the demo scenarios.
+  - **Plates** — simulated ANPR feed.
+  - **SMS** — simulated, not sent.
+  - **5G** — alert delivery time measured on the guard phone; network slicing proposed, not tested.
 
 ## 5G: what is real and what is simulated
 

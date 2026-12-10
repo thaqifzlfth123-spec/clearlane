@@ -1,0 +1,11 @@
+{
+  "note": "Synthetic demo data. Not real people.",
+  "plates": [
+    {"plate": "WXY 1234", "category": "staff", "name_label": "Staff car park permit 0142", "contact_channel": "sms", "contact_masked": "+60 1X-XXX 4821"},
+    {"plate": "WQZ 8876", "category": "visitor", "name_label": "Visitor pass V-0317", "contact_channel": "app", "contact_masked": "+60 1X-XXX 2094"},
+    {"plate": "BJH 4509", "category": "contractor", "name_label": "Contractor vehicle C-078", "contact_channel": "sms", "contact_masked": "+60 1X-XXX 7733"},
+    {"plate": "QKH 2190", "category": "ambulance", "name_label": "Ambulance unit AED-12", "contact_channel": "app", "contact_masked": "+60 1X-XXX 0001"},
+    {"plate": "WPL 6653", "category": "staff", "name_label": "Staff car park permit 0208", "contact_channel": "app", "contact_masked": "+60 1X-XXX 1558"},
+    {"plate": "SLM 3344", "category": "visitor", "name_label": "Visitor pass V-0521", "contact_channel": "sms", "contact_masked": "+60 1X-XXX 9027"}
+  ]
+}

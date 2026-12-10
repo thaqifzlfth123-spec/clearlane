@@ -137,6 +137,8 @@ body.phone #phone{display:flex}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 var(--pulse)}50%{box-shadow:0 0 0 6px transparent}}
 .ctitle{font-size:18px;font-weight:600;line-height:1.25;letter-spacing:-.02em}
 .csub{color:var(--muted);font-size:12px;margin-top:2px}
+.veh{font-size:13px;margin-top:8px;padding:6px 10px;border-radius:6px;background:var(--seg);color:var(--fg)}
+.veh b{color:var(--warn-tx)}
 .status{margin-left:auto;text-align:right;font-size:11.5px;color:var(--muted);flex:none}
 .status b{display:block;font-size:12px;letter-spacing:.03em}
 .status.VERIFIED b{color:var(--ok-tx)}.status.UNVERIFIED b{color:var(--warn-tx)}
@@ -276,8 +278,8 @@ table.m td.n{font-family:var(--mono);text-align:right}
 [data-theme="mono"] .bad{color:#000;text-decoration:underline}
 .okdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ok);margin-right:9px;vertical-align:2px;box-shadow:0 0 0 4px var(--ok-bg)}
 
-/* bottom row: 4 equal cards */
-.bottom{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:0 14px 14px;flex:none;height:auto;max-height:32vh}
+/* bottom row: 5 equal cards */
+.bottom{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;padding:0 14px 14px;flex:none;height:auto;max-height:32vh}
 .bcard{display:flex;flex-direction:column;min-height:0;max-height:32vh;overflow:hidden}
 .bbody{flex:1;overflow:auto;padding:12px 14px;min-height:0}
 .bbody-results{padding:0;display:flex;flex-direction:column}
@@ -295,7 +297,7 @@ table.m td.n{font-family:var(--mono);text-align:right}
   header.topbar{gap:10px}
   .sess{display:none}
   main{grid-template-columns:68% 32%}
-  .bottom{grid-template-columns:repeat(4,1fr)}
+  .bottom{grid-template-columns:repeat(5,1fr)}
 }
 
 /* =================================================================

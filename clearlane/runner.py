@@ -14,6 +14,8 @@ import time
 from collections import OrderedDict
 
 from . import diversion, llm
+from . import ladder
+from . import plates
 from .geometry import point_in_poly
 from .edge import Edge
 from .sim import Sim, load_scenario, ROOT
@@ -122,6 +124,7 @@ class Runner:
         self.last_frame = None
         self.crew = []
         self.sign = {"on": False, "text": "", "alert": None}
+        self.ladder_steps = {}   # alert_id -> [{label, status}, ...]  (auto-response card)
         self._short_stops = {}
 
     def snapshot_state(self):
@@ -277,6 +280,21 @@ class Runner:
             pass
         return msg
 
+    def auto_status_msg(self):
+        """Return the latest auto_status message for the active ladder, or None."""
+        if not self.ladder_steps:
+            return None
+        # Pick the most recent ladder (last inserted).
+        for aid in reversed(list(self.ladder_steps.keys())):
+            a = self.alerts.get(aid)
+            if a and a.get("state") == "open":
+                return {"type": "auto_status", "alert_id": aid,
+                        "steps": self.ladder_steps[aid]}
+        # If none open, return the last one anyway (shows finished card).
+        aid = list(self.ladder_steps.keys())[-1]
+        return {"type": "auto_status", "alert_id": aid,
+                "steps": self.ladder_steps[aid]}
+
     # ------------------------------------------------------------ edge outputs
     def frame_at(self, ts):
         if not self.history:
@@ -360,6 +378,9 @@ class Runner:
         if a["status"] == "VERIFIED":
             a["verified_t"] = self.sim.t
         self.alerts[a["id"]] = a
+        # Attach vehicle plate info for obstruction alerts only (never block/crash if missing).
+        if a["type"] == "obstruction":
+            self._attach_vehicle(a)
         lvl = "critical" if a["urgency"] == "CRITICAL" else ("warn" if a["status"] == "VERIFIED" else "review")
         extra = ""
         if "total_s" in a["latency"]:
@@ -378,6 +399,34 @@ class Runner:
         asyncio.create_task(self.triage(a))
         if a["status"] == "VERIFIED":
             await self.set_sign(a)
+        if a["type"] == "obstruction":
+            asyncio.create_task(ladder.run_ladder(self, a))
+
+    def _attach_vehicle(self, a, source="sim", camera_plate=None):
+        """Attach plate + registry info to an obstruction alert. Never raises."""
+        try:
+            tr = a.get("track") or {}
+            track_id = tr.get("id") or a["id"]
+            plate, plate_source = plates.plate_for_track(track_id, source, camera_plate=camera_plate)
+            entry = plates.lookup(plate) if plate else {"category": "unknown"}
+            retain = plates.retain_until_ts(a.get("shown_wall") or time.time())
+            a["vehicle"] = {
+                "plate": plate,
+                "plate_source": plate_source,
+                "category": entry.get("category", "unknown"),
+                "name_label": entry.get("name_label", ""),
+                "contact_masked": entry.get("contact_masked", ""),
+                "retain_until": round(retain, 1),
+            }
+        except Exception:
+            a["vehicle"] = {"plate": None, "plate_source": "not read", "category": "unknown",
+                            "name_label": "", "contact_masked": "", "retain_until": None}
+        # Privacy timeline entry — plates kept in memory 24 h for this incident only.
+        if a.get("vehicle", {}).get("plate"):
+            self.timeline.append({
+                "t": round(self.sim.t, 2) if self.sim else None, "wall": time.time(),
+                "kind": "privacy", "text": f"Plate kept 24 h for this incident only ({a['id']})",
+                "level": "info", "simple": "Plate kept 24 h for this incident only."})
 
     async def live_alert(self, msg):
         """Create an alert from the on-device live camera and broadcast to console."""
@@ -410,6 +459,7 @@ class Runner:
         }
         self.alerts[aid] = a
         self.lane = {"state": "blocked", "since": self.sim.t if self.sim else None, "alert": aid}
+        self._attach_vehicle(a, source="camera", camera_plate=msg.get("plate"))
         await self.log("alert", f"{aid} {a['title']}", "warn", alert=aid,
                        simple=f"A live camera saw a {label} stopped in the lane for {stopped} seconds!")
         await self.broadcast({"type": "alert", "alert": a}, roles=("console",))
@@ -557,7 +607,8 @@ class Runner:
                 await self.broadcast({"type": "alert_patch", "id": a["id"], "patch": {"escalated": a["escalated"]}}, roles=("console",))
                 await self.broadcast({"type": "escalation", "alert": {
                     "id": a["id"], "title": GUARD_TITLE.get(a["type"], a["title"]), "location": a["location"], "urgency": a["urgency"],
-                    "snapshot": a["snapshot"]["url"], "after_s": FALLBACK_S, "priority": a.get("priority")}}, roles=("marshal",))
+                    "snapshot": a["snapshot"]["url"], "after_s": FALLBACK_S, "priority": a.get("priority"),
+                    "vehicle": a.get("vehicle")}}, roles=("marshal",))
 
     # ------------------------------------------------------------ operator / marshal actions
     async def confirm(self, aid, by="operator"):
@@ -581,6 +632,7 @@ class Runner:
                              if a["type"] == "wrong_way" else
                              "Go to the lane and ask the driver to move the car. Then tap “Lane is clear”."),
              "route": rec and {"name": rec["name"], "eta_s": rec["eta_s"]},
+             "vehicle": a.get("vehicle"),
              "sent_wall": time.time(), "state": "sent"}
         self.dispatches[did] = d
         a["dispatch"] = did
