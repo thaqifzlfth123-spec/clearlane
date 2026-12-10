@@ -17,6 +17,7 @@ export const state = {
   // dispatch / escalation (copy of marshal.html logic)
   current: null,         // current dispatch object
   esc: null,             // escalation alert
+  autoStatus: null,      // latest auto_status message {alert_id, steps:[{label,status}]}
   log: [],               // {icon,cls,title,sub,ts}
 };
 
@@ -89,10 +90,17 @@ export function onPriority(alertId, priority) {
   }
 }
 
+export function onAutoStatus(msg) {
+  if (msg && msg.alert_id && Array.isArray(msg.steps)) {
+    state.autoStatus = msg;
+  }
+}
+
 export function onState(dispatches) {
   const open = (dispatches || []).filter((d) => d.state !== "cleared").pop();
   state.current = open || null;
   state.esc = null;
+  state.autoStatus = null;
 }
 
 // ---- alert actions ----

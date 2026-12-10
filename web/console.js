@@ -608,6 +608,13 @@ function drawDeparting(now){
 }
 
 // ------------------------------------------------------------------ alert card
+function vehLine(a){
+  const v = a.vehicle;
+  if (!v) return "";
+  if (!v.plate) return `<div class="veh">Vehicle: <b>Plate not read</b></div>`;
+  const cat = v.category ? v.category.charAt(0).toUpperCase() + v.category.slice(1) : "Unknown";
+  return `<div class="veh">Vehicle: <b>${esc(v.plate)}</b> · ${esc(cat)} · ${esc(v.plate_source || "")}</div>`;
+}
 function renderQueue(){
   const list = [...alerts.values()];
   $("alertq").innerHTML = list.length > 1 ? list.map(a => `<button class="aq ${a.id===selected?"sel":""} ${["cleared","dismissed"].includes(a.state)?"closed":""}" data-id="${a.id}">${a.id} · ${a.state}</button>`).join("") : "";
@@ -654,6 +661,7 @@ function renderCard(){
         ${a.priority ? `<span class="prio">Ambulance ${esc(a.priority.unit)} ${a.priority.eta_s != null ? `inbound, ETA ${Math.round(a.priority.eta_s)} s` : "held in traffic"}${a.priority.from !== "CRITICAL" ? ` · raised from ${esc(a.priority.from)}` : " · top priority"}</span>` : ""}</div>
       <div class="status ${a.status}"><b>${a.status}</b>confidence ${conf}%<div class="confbar"><i style="width:${conf}%;background:${a.status==="VERIFIED"?"var(--ok)":"var(--warn)"}"></i></div></div>
     </div>
+    ${vehLine(a)}
     <div class="actions" style="margin-top:10px">
       <button class="act primary" id="bConfirm" ${a.status==="VERIFIED" && a.state==="open" ? "" : "disabled"}>Confirm &amp; dispatch marshal</button>
       <button class="act ev" id="bMore" ${["open"].includes(a.state) ? "" : "disabled"}>Need more evidence</button>

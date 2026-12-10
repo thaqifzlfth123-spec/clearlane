@@ -3,7 +3,7 @@
 // and wires socket messages into the store.
 
 import { makeSocket } from "./socket.js";
-import { state, fmt, setLive, markMessage, tickAge, onDispatch, onEscalation, onPriority, onState,
+import { state, fmt, setLive, markMessage, tickAge, onDispatch, onEscalation, onPriority, onState, onAutoStatus,
          ack, cleared, siteConfirm, siteReject, goOnDuty, alertOpen,
          logReceived, logOnWay, logCleared, logNothing } from "./store.js";
 
@@ -114,9 +114,34 @@ function renderLive() {
   $("tAmb").classList.toggle("warn", eta != null);
 
   spark();
+  renderAutoCard();
+}
+
+// -------------------------------------------------------------- auto-response card
+function renderAutoCard() {
+  const el = $("autoCard");
+  const s = state.autoStatus;
+  if (!s || !Array.isArray(s.steps) || !s.steps.length) { el.hidden = true; return; }
+  const done = s.steps.filter((st) => st.status === "done").length;
+  const total = s.steps.length;
+  el.hidden = false;
+  el.innerHTML = `<div class="ac-h">Automatic response in progress: ${done} of ${total} steps done</div>` +
+    s.steps.map((st) => `<div class="ac-s ${st.status === "done" ? "ok" : ""}">`
+      + `<span class="ac-d">${st.status === "done" ? "✓" : "○"}</span>`
+      + `<span>${esc_(st.label)}</span></div>`).join("");
 }
 
 // -------------------------------------------------------------- ALERT sheet
+function showPlate(vehicle) {
+  const box = $("plateBox"), txt = $("plateTxt");
+  if (vehicle && vehicle.plate) {
+    txt.textContent = vehicle.plate;
+    box.style.display = "";
+  } else {
+    txt.textContent = "Plate not read";
+    box.style.display = vehicle ? "" : "none";
+  }
+}
 function renderAlert(send) {
   const sheet = $("sheet");
   const esc = state.esc;
@@ -137,6 +162,7 @@ function renderAlert(send) {
       etaBox.style.display = "none";
     }
     if (esc.snapshot) $("snapImg").src = esc.snapshot;
+    showPlate(esc.vehicle);
     $("sheetDo").textContent = "Look at the lane and confirm whether a vehicle is really blocking it.";
     $("sheetWhy").textContent = `The operator has not answered in ${esc.after_s} s. Your check decides.`;
     $("actions").innerHTML =
@@ -168,6 +194,7 @@ function renderAlert(send) {
       etaBox.style.display = "none";
     }
     if (cur.snapshot) $("snapImg").src = cur.snapshot;
+    showPlate(cur.vehicle);
     $("sheetDo").textContent = esc_(cur.instruction);
     $("sheetWhy").textContent = esc_(cur.brief);
     const acked = cur.state === "acknowledged";
@@ -182,6 +209,7 @@ function renderAlert(send) {
 
   // nothing open
   sheet.classList.remove("open");
+  $("plateBox").style.display = "none";
   $("badge").style.display = alertOpen() ? "block" : "none";
   $("alertsList").innerHTML = `<div class="list"><div class="empty">No open alerts. You'll feel a buzz if anything comes in.</div></div>`;
 }
@@ -237,18 +265,25 @@ if (!SID) {
     onOpen: () => { $("fresh").textContent = "Live · 0.0 s ago"; },
     onClose: () => { /* renderLive shows "Connection lost" after 5 s */ },
     onMessage: (m, send) => {
-      markMessage();
-      if (m.type === "pong") return;
-      if (m.type === "guard_live") { setLive(m); renderLive(); }
-      else if (m.type === "dispatch") {
-        // if a new escalation referred to the same alert, clear it (like marshal.html)
-        if (state.esc && state.esc.id === m.dispatch.alert_id) state.esc = null;
-        onDispatch(m.dispatch, send);
-        render(send);
+      try {
+        markMessage();
+        if (m.type === "pong") return;
+        if (m.type === "guard_live") { setLive(m); renderLive(); }
+        else if (m.type === "dispatch") {
+          // if a new escalation referred to the same alert, clear it (like marshal.html)
+          if (state.esc && state.esc.id === m.dispatch.alert_id) state.esc = null;
+          onDispatch(m.dispatch, send);
+          render(send);
+        }
+        else if (m.type === "escalation") { onEscalation(m.alert); render(send); }
+        else if (m.type === "priority") { onPriority(m.alert_id, m.priority); render(send); }
+        else if (m.type === "state") { onState(m.dispatches); render(send); }
+        else if (m.type === "auto_status") { onAutoStatus(m); renderLive(); }
+        // Unknown message types are ignored.
+      } catch (e) {
+        // One bad message must never blank the screen.
+        console.error("Guard message error (ignored):", e);
       }
-      else if (m.type === "escalation") { onEscalation(m.alert); render(send); }
-      else if (m.type === "priority") { onPriority(m.alert_id, m.priority); render(send); }
-      else if (m.type === "state") { onState(m.dispatches); render(send); }
     },
   });
 
