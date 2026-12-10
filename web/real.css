@@ -1,5 +1,9 @@
 /* Real video test page. Builds on console.css tokens, so Dark / Light / B&W all work. */
 body.real{overflow:auto}
+/* The console moved its header styles to header.topbar and .democtl; give this page its own presenter row. */
+body.real .presenter{display:flex;align-items:center;gap:12px;padding:8px 18px;border-bottom:1px solid var(--line);background:var(--panel);min-height:44px;flex:none}
+body.real .presenter .line{flex:1;color:var(--muted);font-size:12.5px;min-width:0}
+body.real .presenter .cue{color:var(--text);font-weight:600}
 .rv-sp{flex:1}
 .rv-main{grid-template-columns:minmax(0,1.45fr) minmax(340px,1fr);align-items:start}
 .rv-videopanel{overflow:hidden}
@@ -26,7 +30,12 @@ body.real{overflow:auto}
 .rv-verdict.alert .big{color:var(--crit-tx)}
 .rv-verdict.watch .big{color:var(--warn-tx)}
 .rv-verdict ul{margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:12px}
-.rv-kpis{display:grid;grid-template-columns:1fr 1.3fr 1.2fr}
+.rv-kpis{display:grid;grid-template-columns:1fr}
+.rv-kpis-tech{grid-template-columns:1.3fr 1.2fr}
+.rv-tech{margin-top:0;padding-top:0;border-top:1px solid var(--line)}
+.rv-tech summary{padding:10px 14px}
+body.real .rv-verdict .why .tech{display:none}
+body.real.showtech .rv-verdict .why .tech{display:block}
 .rv-kpis .kpi+.kpi{border-top:0;border-left:1px solid var(--line)}
 .rv-tlpanel .tabbody{max-height:230px}
 .tl.future{opacity:.28}

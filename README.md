@@ -150,6 +150,17 @@ From `python -m clearlane.evaluate` (written to `models/metrics.json`, shown on 
 
 These are synthetic runs on our own simulator, so quote them as such. The operator clarity test (time to the right decision, "did you know what to do?" 1 to 5) is for the mentor rounds; the Metrics tab lists the operator decision times measured in the session.
 
+## Road works plan (JKR TMP)
+
+Mentors asked how ClearLane fits JKR road-works rules. **More options → Road works (JKR TMP)** opens `/tmp-plan`:
+
+- **How it fits:** each Traffic Management Plan item from JKR Arahan Teknik (Jalan) ATJ 2C/85 (Pindaan 2017) and JKR/SPJ/2017 Section 19 next to what ClearLane does. The flagman (*pengawal bendera*) is the guard with the ClearLane phone, the warning sign is VMS-1, the diversion is the crew's side route, and record keeping (ATJ 2C/85 9.2.4) is the automatic timeline.
+- **Work zone layout:** advance warning 250 m, taper 100 m, buffer 50 m, termination 15 m for an urban road under 60 km/h (ATJ 2C/85 Table 5.2), with cones every 5 m on the taper and 15 m along the buffer and work area (Table 5.3), and the limit cut by at most 20 km/h (60 → 40).
+- **Work zone record:** the current run's events as time, what happened, who, equipment, sign changes and photos. You can download it as CSV (`/api/tmp?s=CODE&format=csv`) or print it.
+- **Twice-daily inspection checklist** for the TMO.
+
+The plan values live in `config/tmp_plan.json`. This is a demo summary, not a Professional-Engineer-endorsed TMP. In a real project the contractor prepares the TMP and the SO/PD approves it.
+
 ## Real video test (public dataset)
 
 Everything above runs on synthetic data. To show the same AI works on real footage, the console has a **Real video** button (page `/real`). It plays a 62-second clip of a real Beijing junction from the public **UA-DETRAC** dataset (sequence MVI_39361), with detection boxes and ClearLane's verdict on top. It is not a hospital, and the page says so.

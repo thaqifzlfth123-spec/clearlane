@@ -76,6 +76,9 @@ export function onDispatch(d, send) {
     state.audio && buzz();
     logReceived(d);
   }
+  // The server's copy of a dispatch may not carry the ambulance priority that arrived later in its own
+  // "priority" message; keep it, or the "Ambulance arriving in" countdown disappears after "I'm on my way".
+  if (!d.priority && state.current && state.current.id === d.id && state.current.priority) d.priority = state.current.priority;
   state.current = d;
 }
 

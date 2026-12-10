@@ -1,0 +1,64 @@
+/* Road works plan (JKR TMP) page. Builds on console.css + real.css tokens, so Dark / Light / B&W all work. */
+body.tmp{display:block;height:auto}
+.tmp-main{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:14px;max-width:1180px;margin:0 auto}
+.tmp-main .panel{min-height:0}
+.tmp-main .tabbody{overflow:visible;max-height:none}
+.tmp-main .ptitle .btn{margin-left:6px}
+.tmp-table{width:100%;border-collapse:collapse;font-size:13px}
+.tmp-table th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line)}
+.tmp-table td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.tmp-table td:first-child{width:42%}
+.tmp-rec td:first-child{width:150px;white-space:nowrap;font-size:12px}
+.tmp-rec tr.chg td{background:var(--warn-bg)}
+.tmp-rec img{width:84px;border-radius:4px;display:block}
+.tmp-rec .pill{font-size:11px;padding:1px 7px;margin-left:4px}
+.tmp-recwrap{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.tmp-small{font-size:12.5px;color:var(--muted);margin:8px 0}
+.tmp-small a{color:var(--text)}
+.tmp-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.6fr);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.tmp-kpis .kpi+.kpi{border-left:1px solid var(--line)}
+.tmp-kpis .v.small{font-size:13px;font-weight:500;line-height:1.3}
+.tmp-svgwrap{border:1px solid var(--line);border-radius:8px;background:var(--panel2);padding:6px}
+#zoneSvg{width:100%;height:auto;display:block}
+#zoneSvg text{font-family:var(--font)}
+#zoneSvg .road{fill:#3a3a3c}
+#zoneSvg .lanemark{stroke:#f2f2f7;stroke-width:2;stroke-dasharray:14 10}
+#zoneSvg .arrowtx{fill:#f2f2f7;font-size:12px;opacity:.7}
+#zoneSvg .workarea{fill:rgba(255,159,10,.35);stroke:#ff9f0a;stroke-dasharray:4 3}
+#zoneSvg .worktx{fill:#fff;font-size:12px;font-weight:700;letter-spacing:.08em}
+#zoneSvg .cone{fill:#ff9f0a;stroke:#fff;stroke-width:1}
+#zoneSvg .taperline{stroke:#ff9f0a;stroke-width:2;stroke-dasharray:3 4}
+#zoneSvg .post{stroke:var(--muted);stroke-width:2}
+#zoneSvg .warnsign{fill:#ffd60a;stroke:#000;stroke-width:1.5}
+#zoneSvg .speedsign{fill:#fff;stroke:#ff3b30;stroke-width:4}
+#zoneSvg .signtx{fill:#000;font-size:12px;font-weight:700}
+#zoneSvg .smalltx{fill:var(--text);font-size:11px;font-weight:600}
+#zoneSvg .endsign{fill:#ffd60a;stroke:#000}
+#zoneSvg .endtx{fill:#000;font-size:10px;font-weight:700}
+#zoneSvg .cam{fill:var(--text)}
+#zoneSvg .guard circle{fill:#30d158;stroke:#fff;stroke-width:2}
+#zoneSvg .guardtx{fill:var(--ok-tx);font-size:12px;font-weight:600}
+#zoneSvg .ambtx{fill:var(--crit-tx);font-size:12px;font-weight:600}
+#zoneSvg .bracket{stroke:var(--muted);stroke-width:1.5}
+#zoneSvg .ztx{fill:var(--text);font-size:12px;font-weight:600}
+.tmp-zones{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}
+.tmp-zone{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px}
+.tmp-zone b{display:block;font-size:13px}
+.tmp-zone .len{display:block;font-family:var(--mono);font-size:12px;color:var(--muted);margin:2px 0 4px}
+.tmp-zone p{margin:0;color:var(--muted);line-height:1.4}
+.tmp-check{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 18px;font-size:13px}
+.tmp-check label{display:flex;gap:8px;align-items:flex-start}
+.tmp-check .tmp-sign{grid-column:1/-1;margin-top:6px;color:var(--muted);align-items:center}
+.tmp-check input[type=text]{font:inherit;background:transparent;color:var(--text);border:0;border-bottom:1px solid var(--line);padding:2px 4px;width:150px}
+.tmp-honest{font-size:12px;color:var(--muted);margin:0 2px 20px;line-height:1.5}
+.tmp-honest b{color:var(--text)}
+[data-theme="mono"] #zoneSvg .cone,[data-theme="mono"] #zoneSvg .warnsign,[data-theme="mono"] #zoneSvg .endsign{fill:#fff;stroke:#000}
+[data-theme="mono"] #zoneSvg .workarea{fill:rgba(255,255,255,.25);stroke:#fff}
+[data-theme="mono"] #zoneSvg .guard circle{fill:#fff;stroke:#000}
+[data-theme="mono"] #zoneSvg .guardtx,[data-theme="mono"] #zoneSvg .ambtx{fill:var(--text)}
+@media (max-width:900px){.tmp-zones{grid-template-columns:1fr 1fr}.tmp-kpis{grid-template-columns:1fr 1fr}.tmp-check{grid-template-columns:1fr}}
+@media print{
+  header.topbar .seg,#backBtn,#csvBtn,#printBtn{display:none}
+  .tmp-recwrap{max-height:none;overflow:visible}
+  body.tmp{background:#fff;color:#000}
+}

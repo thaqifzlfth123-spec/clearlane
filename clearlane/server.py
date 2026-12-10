@@ -12,11 +12,12 @@ import time
 
 import uvicorn
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from .envfile import load_env
 load_env()
+from . import tmp_plan
 from .model import load_model, train
 from .runner import Runner, load_profiles, FALLBACK_S, PRIORITY_ETA_S
 from .sim import load_site, list_scenarios, ROOT
@@ -114,6 +115,22 @@ def camera():
 @app.get("/real")
 def real():
     return FileResponse(os.path.join(WEB, "real.html"))
+
+
+@app.get("/tmp-plan")
+def tmp_page():
+    return FileResponse(os.path.join(WEB, "tmp.html"))
+
+
+@app.get("/api/tmp")
+def tmp_api(s: str = "", format: str = "json"):
+    sid = clean_sid(s)
+    plan = tmp_plan.load_plan()
+    rec = tmp_plan.build_record(get_runner(sid), sid)
+    if format == "csv":
+        return Response(tmp_plan.record_csv(rec), media_type="text/csv",
+                        headers={"Content-Disposition": f'attachment; filename="clearlane-work-zone-record-{sid}.csv"'})
+    return JSONResponse({"plan": plan, "record": rec})
 
 
 @app.get("/crew")

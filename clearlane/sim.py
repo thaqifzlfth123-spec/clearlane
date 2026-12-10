@@ -70,7 +70,7 @@ class Signal:
 class Vehicle:
     __slots__ = ("id", "kind", "path", "s", "v", "v_des", "L", "W", "x", "y", "h",
                  "stop_s", "dwell_s", "dwell_left", "dwelling", "incident", "ignore_signal",
-                 "stop_at_end", "stopped_since", "entered_lane_at", "done", "pause_used")
+                 "stop_at_end", "stopped_since", "entered_lane_at", "done", "pause_used", "drop_ped")
 
     def __init__(self, vid, kind, path, v_des, **kw):
         self.id = vid
@@ -91,6 +91,7 @@ class Vehicle:
         self.entered_lane_at = None
         self.done = False
         self.pause_used = False
+        self.drop_ped = kw.get("drop_ped", False)     # a passenger gets out when the car stops (drop-off)
         self.x, self.y, self.h = path.at(0)
 
 
@@ -139,7 +140,8 @@ class Sim:
 
     def _spawn(self, path_name, kind="car", kmh=None, **kw):
         p = self.site["_paths"][path_name]
-        sx, sy, _ = p.at(0)
+        s0 = p.nearest_s(*kw["start_at"]) if kw.get("start_at") else 0.0   # scripted cars may start part-way along
+        sx, sy, _ = p.at(s0)
         clear = 9
         for o in self.vehicles:
             if math.hypot(o.x - sx, o.y - sy) < clear:
@@ -149,6 +151,9 @@ class Sim:
             kind = "van" if self.rng.random() < 0.15 else kind
         v = Vehicle(f"V{self.next_id}", kind, p, kmh * KMH, **kw)
         self.next_id += 1
+        if s0:
+            v.s = s0
+            v.x, v.y, v.h = p.at(s0)
         if kw.get("dwell_at"):
             v.dwell_s = p.nearest_s(*kw["dwell_at"])
             v.dwell_left = kw.get("dwell_s", 30)
@@ -203,7 +208,7 @@ class Sim:
             s = self.scripted.pop(0)
             v = self._spawn(s["path"], s.get("kind", "car"), s.get("kmh", 30),
                             incident=s.get("incident"), stop_at_end=s.get("stop_at_end", False),
-                            dwell_at=s.get("dwell_at"), dwell_s=s.get("dwell_s"))
+                            dwell_at=s.get("dwell_at"), dwell_s=s.get("dwell_s"), drop_ped=s.get("drop_ped", False), start_at=s.get("start_at"))
             if v is None:       # entry blocked: retry next step
                 s["t"] = t + DT
                 self.scripted.insert(0, s)
@@ -246,6 +251,9 @@ class Sim:
             if v.dwell_s is not None and v.dwell_left > 0 and v.s >= v.dwell_s - 0.6 and v.v < 0.6:
                 v.v = 0.0
                 v.dwelling = True
+                if v.drop_ped:          # the passenger walks from the car door to the hospital entrance
+                    v.drop_ped = False
+                    self.peds.append({"c": None, "axis": "y", "pos": v.y, "end": 9.0, "lat": v.x + 2.6, "v": -1.4})
             if v.stop_s is not None and v.s >= v.stop_s - 0.4:
                 v.s = min(v.s, v.stop_s)
                 if v.v < 0.5:
@@ -300,6 +308,12 @@ class Sim:
         self.peds = [p for p in self.peds if (p["end"] - p["pos"]) * p["v"] > 0]
 
     # ------------------------------------------------------------------ public
+    def incident_drive_off(self):
+        """The driver sees the marshal and moves on: incident vehicles leave the lane (the console animates them away).
+        The lane is only reported clear once the marshal taps "Lane is clear" (clear_incident)."""
+        self.vehicles = [v for v in self.vehicles if not v.incident or v.kind == "ambulance"]
+        self.caps = []
+
     def clear_incident(self):
         """Marshal reports the lane cleared: incident vehicles leave, squeeze-past caps lift."""
         self.vehicles = [v for v in self.vehicles if not v.incident or v.kind == "ambulance"]

@@ -1,45 +1,7 @@
-{
- "id": "S7",
- "name": "Driver moves on their own",
- "step": 2,
- "expect": "alert",
- "description": "A car turns into the emergency access lane and dwells at the stall end point for a while, then drives off on its own. No ambulance is inbound.",
- "duration": 80,
- "seed": 707,
- "signal_offset": 0,
- "warmup": 20,
- "arrivals": {
-  "east_through": 10,
-  "west_through": 9,
-  "east_to_hosp": 7,
-  "west_to_hosp": 2
- },
- "peds": {
-  "P1": 3,
-  "P2": 4
- },
- "scripted": [
-  {
-   "t": 2,
-   "path": "stall",
-   "kind": "car",
-   "kmh": 30,
-   "incident": "obstruction",
-   "dwell_at": "end",
-   "dwell_s": 25
-  }
- ],
- "events": [
-  {
-   "on": "incident_start",
-   "type": "speed_cap",
-   "rect": [
-    50,
-    62,
-    74,
-    71
-   ],
-   "kmh": 6
-  }
- ]
-}
+{"id":"S7","name":"Quick drop-off in the ambulance lane","step":4,"expect":"none",
+ "description":"Red light queue on the main road, and a car pulls into the ambulance lane, stops about 3 s to let a patient out, then drives on. A simple 'slow car' rule would ring; ClearLane watches and stays quiet.",
+ "duration":24,"seed":404,"signal_offset":64,"warmup":20,
+ "arrivals":{"east_through":10,"west_through":9,"east_to_hosp":4,"west_to_hosp":2},
+ "peds":{"P1":5,"P2":4},
+ "scripted":[{"t":0.4,"path":"emerg_in","kind":"car","kmh":22,"start_at":[63.5,54],"dwell_at":[63.5,44],"dwell_s":3,"drop_ped":true}],
+ "events":[]}

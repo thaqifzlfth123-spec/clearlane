@@ -7,14 +7,14 @@ const fmtDur = (s) => s == null ? "--" : (Math.abs(s) < 1 ? `${Math.round(s*1000
 const fmtBytes = (b) => b < 1e6 ? `${(b/1024).toFixed(0)} KB` : `${(b/1e6).toFixed(1)} MB`;
 
 const STEPS = [
-  {n:1, name:"Normal movement", line:"“This is a hospital entrance on a normal afternoon. ClearLane watches the emergency lane through existing cameras.”",
+  {n:1, name:"Normal traffic", line:"“This is a hospital entrance on a normal afternoon. ClearLane watches the emergency lane through existing cameras.”",
    chips:[{sid:"S0", p:"5g", label:"S0 Normal flow"}]},
-  {n:2, name:"Trigger a safety event", line:"“Over 5G the evidence arrives while the car is still at the entrance. On batch Wi-Fi, it's already in the ambulance's path.”",
+  {n:2, name:"A car blocks the lane", line:"“Over 5G the evidence arrives while the car is still at the entrance. On batch Wi-Fi, it's already in the ambulance's path.”",
    chips:[{sid:"S2", p:"5g", label:"S2 Wrong-way", sub:"5G"}, {sid:"S2", p:"wifi", label:"S2 Wrong-way", sub:"Batch Wi-Fi"}, {sid:"S2", p:"4g", label:"S2 Wrong-way", sub:"4G"}, {sid:"S1", p:"5g", label:"S1 Blocked lane"}], tab:"net"},
-  {n:3, name:"Verify & coordinate", line:"“The AI suggests. A person decides. Nothing reaches the ground team until the operator confirms.”",
+  {n:3, name:"A person checks, the guard clears it", line:"“The AI suggests. A person decides. Nothing reaches the ground team until the operator confirms.”",
    chips:[{sid:"S6", p:"5g", label:"S6 Blocked lane", sub:"busy crossing"}, {sid:"S1", p:"5g", label:"S1 Blocked lane", sub:"quiet crossing"}, {sid:"S6", p:"5g", label:"S6 No guard answers", sub:"wait 30 s"}], phone:true},
-  {n:4, name:"False-alarm guard", line:"“A dumb rule would have called security three times in that minute. We called them zero times, and asked a human when the data didn't agree.”",
-   chips:[{sid:"S3", p:"5g", label:"S3 Red-light queue"}, {sid:"S4", p:"5g", label:"S4 Drop-off 45 s"}, {sid:"S5", p:"5g", label:"S5 Stale loop"}], tab:"metrics"},
+  {n:4, name:"No false alarms", line:"“A dumb rule would have called security three times in that minute. We called them zero times, and asked a human when the data didn't agree.”",
+   chips:[{sid:"S7", p:"5g", label:"S7 Quick drop-off in the lane"}, {sid:"S3", p:"5g", label:"S3 Red-light queue"}, {sid:"S4", p:"5g", label:"S4 Drop-off 45 s"}, {sid:"S5", p:"5g", label:"S5 Stale loop"}], tab:"metrics"},
 ];
 
 // ------------------------------------------------------------------ themes
@@ -101,10 +101,12 @@ fetch("/api/bootstrap").then(r => r.json()).then(d => {
 });
 function pollMetrics(){ setTimeout(() => fetch("/api/metrics").then(r=>r.json()).then(m => { if (m.pending) pollMetrics(); else { B.metrics = m; if (tab==="metrics") renderTab(); } }), 4000); }
 
+let lostT = null;
 function connect(){
   ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?role=console&s=${SID}`);
   ws.onmessage = (e) => onMsg(JSON.parse(e.data));
-  ws.onclose = () => { toast("Connection lost, reconnecting…"); setTimeout(connect, 1500); };
+  ws.onopen = () => { clearTimeout(lostT); lostT = null; toast(""); };
+  ws.onclose = () => { if (!lostT) lostT = setTimeout(() => toast("Reconnecting to the server…", true), 2500); setTimeout(connect, 1500); };
 }
 const send = (m) => ws && ws.readyState === 1 && ws.send(JSON.stringify(m));
 
@@ -136,7 +138,7 @@ function onMsg(m){
     case "alert_patch": {
       const a = alerts.get(m.id); if (!a) return; Object.assign(a, m.patch);
       if (m.id === selected) renderCard(); renderQueue(); break; }
-    case "timeline": timeline.push(m.entry); if (tab === "timeline") renderTab(); break;
+    case "timeline": timeline.push(m.entry); if (tab === "timeline") renderTab(); updateNow(); break;
     case "dispatch": dispatches.set(m.dispatch.id, m.dispatch); renderCard(); break;
     case "status": if (run) run.status = m.status; break;
     case "crew": crew.push(m.advisory); if (m.advisory.alert_id === selected) renderCard(); break;
@@ -157,7 +159,7 @@ function onFrame(m){
     series.speed.push(f.approach_kmh); series.queue.push(f.queue_len); series.score.push(edge.score);
     for (const k of ["speed","queue","score"]) if (series[k].length > 150) series[k].shift();
   }
-  updateKpis(); updateSensors(); updateLanePill();
+  updateKpis(); updateSensors(); updateLanePill(); updateNow();
   $("runName").textContent = run ? `${run.id} · ${run.name} · t=${fmtT(run.t)}` : "";
   if (tab === "net") renderNetLive();
   storyTick();
@@ -178,14 +180,20 @@ function buildPresenter(){
   renderStoryCtl();
   $("chips").onclick = (e) => { const b = e.target.closest("[data-act]"); if (!b) return;
     if (b.dataset.act === "play") storyGo(1); else if (b.dataset.act === "next") storyGo(story.n + 1); };
-  setLine(STORY[0].line, "Press ▶ Play full demo. It runs all 4 steps in order and pauses where you need to act.");
+  setLine(STORY[0].line, "");
   $("scenarioSel").innerHTML = `<option value="">Any scenario…</option>` + B.scenarios.map(x => `<option value="${x.id}">${x.id} ${esc(x.name)}</option>`).join("");
   $("scenarioSel").onchange = (e) => { if (e.target.value) { storyOff(); play(e.target.value, profile); } e.target.value = ""; };
   $("speedSel").onchange = (e) => send({type:"speed", speed: +e.target.value});
   $("stopBtn").onclick = () => { storyOff(); send({type:"stop"}); };
-  $("phoneBtn").onclick = () => showPhone(!$("phone").classList.contains("on"));
+  $("phoneBtn").onclick = () => showPhone(!document.body.classList.contains("phone"));
+  // "More options" closes after a choice or a click elsewhere
+  document.addEventListener("click", (e) => { const m = $("moreMenu"); if (m.open && !m.contains(e.target)) m.open = false; });
+  $("moreMenu").addEventListener("toggle", () => { const m = $("moreMenu"); if (!m.open) return;
+    m.classList.remove("leftopen"); if (m.querySelector(".menu").getBoundingClientRect().left < 8) m.classList.add("leftopen"); });
+  ["scenarioSel","speedSel"].forEach(id => $(id).addEventListener("change", () => { $("moreMenu").open = false; }));
   $("realBtn").href = `/real?s=${SID}`;
   $("camBtn").href = `/camera?s=${SID}`;
+  $("tmpBtn").href = `/tmp-plan?s=${SID}`;
 }
 function play(sid, p){
   ensureAudio();
@@ -197,12 +205,35 @@ const STORY = [
   {n:1, sid:"S0", tab:"timeline", line: STEPS[0].line},
   {n:2, sid:"S1", tab:"timeline", line:"“Now a car stops in the emergency lane. ClearLane spots it from the existing cameras and checks it against the lane sensor.”"},
   {n:3, sid:null, tab:"timeline", line: STEPS[2].line},
-  {n:4, sid:"S3", tab:"metrics",  line: STEPS[3].line},
+  {n:4, sid:"S7", tab:"metrics",  line: STEPS[3].line},
 ];
 const story = {on:false, n:0, t0:0, sub:"", doneAt:0};
+let nowCue = "";
 function setLine(txt, cue){
-  if ($("line")) { $("line").innerHTML = (cue ? `<b class="cue">${esc(cue)}</b> ` : "") + esc(txt || "");
-  $("line").title = $("line").textContent; }
+  $("line").innerHTML = (cue ? `<b class="cue">${esc(cue)}</b> ` : "") + esc(txt || "");
+  $("line").title = $("line").textContent;
+  nowCue = cue || "";
+  updateNow(true);
+}
+// ------------------------------------------------------------------ "Right now" bar: plain words for first-time users
+const NOW = {
+  clear:      {w:"All clear", m:"The ambulance lane is free. Nothing needs you right now."},
+  blocked:    {w:"Lane blocked", m:"A car is in the ambulance lane. Check the photo in the Alert box, then decide."},
+  unverified: {w:"Checking", m:"Something may be in the ambulance lane, but the sensors don't agree yet. A person should look."},
+};
+let nowKey = "";
+function updateNow(force){
+  const st = (lane && lane.state) || "clear";
+  const last = timeline.length ? timeline[timeline.length-1] : null;
+  const latest = last ? (last.simple || last.text) : "";
+  const key = st + "|" + latest + "|" + nowCue;
+  if (!force && key === nowKey) return; nowKey = key;
+  const n = NOW[st] || NOW.clear;
+  $("nowbar").className = "nowbar lane-" + (NOW[st] ? st : "clear");
+  $("nowWord").textContent = n.w;
+  $("nowMain").textContent = n.m;
+  const cue = nowCue ? `<b>${esc(nowCue)}</b>` : (story.on ? "" : `New here? <button class="nowplay" type="button">▶ Play full demo</button> Watch a one-minute story of how ClearLane works.`);
+  $("nowCue").innerHTML = [cue, latest && !nowCue ? `<span class="nowlast">Latest: ${esc(latest)}</span>` : ""].filter(Boolean).join(" ");
 }
 function renderSteps(){
   const live = story.on || story.n > STORY.length;
@@ -216,7 +247,7 @@ function renderStoryCtl(){
 function storyGo(n){
   if (n > STORY.length) { storyFinish(); return; }
   const ch = STORY[n-1];
-  story.on = true; story.n = n; story.t0 = performance.now(); story.sub = ""; story.doneAt = 0; story.cueSet = false;
+  story.on = true; story.n = n; story.t0 = performance.now(); story.sub = ""; story.doneAt = 0; story.cueSet = false; story.oldTl = timeline;
   tab = ch.tab; renderTabs();
   if (n >= 2) showPhone(true);
   // Step 3 continues the step-2 blockage; jumping straight to it replays S1 first.
@@ -225,10 +256,10 @@ function storyGo(n){
   storyCue();
   renderSteps(); renderStoryCtl();
 }
-function storyOff(){ if (!story.on && story.n <= STORY.length) return; story.on = false; story.n = 0; renderSteps(); renderStoryCtl(); setLine(STORY[0].line, "Press ▶ Play full demo to run the whole story."); }
+function storyOff(){ if (!story.on && story.n <= STORY.length) return; story.on = false; story.n = 0; renderSteps(); renderStoryCtl(); setLine(STORY[0].line, ""); }
 function storyFinish(){
   story.on = false; story.n = STORY.length + 1; renderSteps(); renderStoryCtl();
-  setLine("Use Any scenario… to show a specific case during questions.", "Demo complete.");
+  setLine("", "Demo complete! Use “More options” to replay any single situation.");
 }
 function storyAlert(){ const a = [...alerts.values()]; return a.length ? a[a.length-1] : null; }
 function storyCue(){
@@ -236,12 +267,19 @@ function storyCue(){
   let cue = "", sub = "";
   if (story.n === 3) {
     const a = storyAlert(), st = a && a.state, d = a && a.dispatch && dispatches.get(a.dispatch);
-    if (!a || st === "open") { sub = "confirm"; cue = "Your turn: check the photo, then press Confirm on the alert card."; }
-    else if (st === "dispatched" && !(d && d.state === "acknowledged")) { sub = "ack"; cue = "On the marshal phone (right), tap Acknowledge."; }
-    else if (st === "dispatched") { sub = "clear"; cue = "The marshal is on the way. Tap Lane cleared on the phone once they reach the car."; }
-    else { sub = "done"; cue = "Lane clear. Next: the false-alarm guard."; }
-  } else if (story.n === 2) cue = "Watch the emergency lane…";
-  else if (story.n === 4) cue = "Normal traffic that fools a simple rule:";
+    if (!a || st === "open") { sub = "confirm"; cue = "Your turn: look at the photo in the Alert box, then press “Yes, send the guard”."; }
+    else if (st === "dispatched" && !(d && d.state === "acknowledged")) { sub = "ack"; cue = "Now play the guard: on the phone, tap “I'm on my way”."; }
+    else if (st === "dispatched" && !(d && d.car_left)) { sub = "walk"; cue = "The guard is running to the car. Wait a few seconds: the driver will see them and move."; }
+    else if (st === "dispatched") { sub = "clear"; cue = "The car drove away! On the phone, tap “Lane is clear”."; }
+    else { sub = "done"; cue = "Done! Next: proof that normal traffic doesn't set off false alarms."; }
+  } else if (story.n === 1) cue = "A normal afternoon: cars come and go, and ClearLane stays quiet.";
+  else if (story.n === 2) cue = "Watch the ambulance lane… a car is about to stop in it.";
+  else if (story.n === 4) {
+    const w = timeline === story.oldTl ? [] : timeline.filter(e => e.kind === "watch");   // ignore the previous run's log
+    if (w.some(e => e.level === "ok")) { sub = "left"; cue = "The car drove off after a few seconds. No alarm, no guard called out: ClearLane knows a quick drop-off isn't a blockage."; }
+    else if (w.length) { sub = "stopped"; cue = "The car stopped in the ambulance lane to let a patient out. A simple “slow car” rule would ring the alarm now. ClearLane watches and waits."; }
+    else { sub = "wait"; cue = "Watch the ambulance lane: a car is pulling in to drop a patient off."; }
+  }
   if (sub !== story.sub || !story.cueSet) { story.sub = sub; story.cueSet = true; setLine(ch.line, cue); }
 }
 setInterval(() => storyTick(), 500);   // keeps the story moving even after a replay has stopped sending frames
@@ -258,7 +296,8 @@ function storyTick(){
       else if (performance.now() - story.doneAt > 5000) return storyGo(4);
     }
   }
-  if (story.n === 4 && run.id === "S3" && run.t >= run.duration) return storyFinish();
+  if (story.n === 4) storyCue();
+  if (story.n === 4 && run.id === "S7" && run.t >= run.duration) return storyFinish();
 }
 function showPhone(on){
   if (on && !$("phoneFrame").src) { $("phoneFrame").src = `/marshal?embed=1&s=${SID}`; $("crewFrame").src = `/crew?embed=1&s=${SID}`; }
@@ -431,7 +470,7 @@ function draw(){
     g.fillStyle = u.status === "held" ? C.badgeHeld : C.badge; g.strokeStyle = C.badgeLine; g.lineWidth = 1;
     g.beginPath(); g.roundRect ? g.roundRect(px, py, w, 17, 8) : g.rect(px, py, w, 17); g.fill(); g.stroke();
     g.fillStyle = C.badgeText; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText(lbl, px + 7, py + 9); });
-  if (!cur) { text("Pick a demo step above, then press a ▶ scenario", 72, 34, C.hint, 14, "center", 600); return; }
+  if (!cur) { text("Press ▶ Play full demo to start", 72, 34, C.hint, 14, "center", 600); return; }
   // interpolate frames
   const f = cur.f, pf = prev && prev.f, spd = (run && run.speed) || 1;
   const a = pf ? Math.min(1, (now - cur.at) / (200/spd)) : 1;
@@ -539,7 +578,7 @@ function guardWanted(){
   const d = ga.dispatch && dispatches.get(ga.dispatch);
   if (ga.state === "cleared" || (d && d.state === "cleared")) return {mode: "back", a: ga, label: "Marshal · lane clear"};
   if (ga.state === "dismissed") return {mode: "back", a: ga};
-  if (d && d.state === "acknowledged") return {mode: "go", a: ga, label: "Marshal · clearing"};
+  if (d && d.state === "acknowledged") return {mode: "go", a: ga, label: d.car_left ? "Marshal · car moved" : "Marshal · clearing"};
   if (d) return {mode: "alerted", a: ga, label: "Marshal · phone buzzing"};
   if (ga.escalated && ga.state === "open") return {mode: "go", a: ga, label: "Marshal · checking"};
   return {mode: "idle"};
@@ -575,6 +614,7 @@ function drawFx(now, drawn, incidentIds, S){
     else G.path = null;
     if (G.path) G.len = pathLen(G.path);
   }
+  if (want.label && G.mode === want.mode) G.label = want.label;
   let walking = false;
   if (G.path) { const dist = Math.max(0, (now - G.t0) * 0.009 * spd);   // about 9 m/s on screen: a brisk run
     const p = pointAt(G.path, dist); G.x = p[0]; G.y = p[1]; walking = p[2] && dist > 0;
@@ -583,6 +623,11 @@ function drawFx(now, drawn, incidentIds, S){
       rest.forEach((q, i) => i ? g.lineTo(X(q[0]), Y(q[1])) : g.moveTo(X(q[0]), Y(q[1]))); g.stroke(); g.restore(); }
     if (G.mode === "back" && !walking && dist > 0) { G.path = null; G.mode = "idle"; G.label = null; } }
   drawGuard(G, now, walking);
+  // a car stopped briefly in the ambulance lane (drop-off): show that ClearLane sees it but stays calm
+  const ws = timeline.filter(e => e.kind === "watch");
+  const lastW = ws[ws.length - 1];
+  if (lastW && lastW.level !== "ok") { const vid = String(lastW.text).split(" ")[0], v = drawn.get(vid);
+    if (v) chip("Quick drop-off · watching, no alarm", X(v.x) + 12, Y(v.y) - 8, theme === "mono" ? "#000" : "#ffd60a", "#000", false); }
 }
 function drawGuard(G, now, walking){
   const px = X(G.x), py = Y(G.y) + (walking ? Math.sin(now/70) * 0.8 : 0), r = Math.max(5, 0.7*T.s);
@@ -620,11 +665,12 @@ function renderQueue(){
   $("alertq").innerHTML = list.length > 1 ? list.map(a => `<button class="aq ${a.id===selected?"sel":""} ${["cleared","dismissed"].includes(a.state)?"closed":""}" data-id="${a.id}">${a.id} · ${a.state}</button>`).join("") : "";
   $("alertq").onclick = (e) => { const b = e.target.closest("[data-id]"); if (b) { selected = b.dataset.id; renderCard(); } };
 }
+let cardTechOpen = false;
 function renderCard(){
   renderQueue();
   const a = selected && alerts.get(selected), el = $("card");
   if (!a) {
-    el.innerHTML = `<div class="empty"><div class="big"><span class="okdot"></span>All clear</div><div>ClearLane is watching the emergency access lane.<br>Alerts appear here with the edge snapshot, the evidence and an AI triage brief.</div></div>`;
+    el.innerHTML = `<div class="empty"><div class="big"><span class="okdot"></span>All clear</div><div>ClearLane is watching the ambulance lane for you.<br>If a car blocks it, a photo and a yes / no choice will appear here.</div></div>`;
     return;
   }
   const tr = a.track || {}, lat = a.latency || {}, trust = a.trust || {};
@@ -643,56 +689,68 @@ function renderCard(){
   if (lat.total_s != null) latBoxes.push(["Event → console", fmtDur(lat.total_s), "", lat.total_s > 5 && a.type==="wrong_way" ? "bad" : "good"]);
   if (lat.travelled_at_alert_m != null) latBoxes.push(["Car travelled", `${lat.travelled_at_alert_m.toFixed(1)} m`, "into lane at alert", lat.travelled_at_alert_m > 8 ? "bad" : "good"]);
   if (a.operator_s != null) latBoxes.push(["Operator", `${a.operator_s.toFixed(1)} s`, "to confirm"]);
+  // ---- plain-language summary for first-time users
+  const what = a.type === "wrong_way" ? "A car is driving the wrong way into the ambulance lane."
+    : a.status === "VERIFIED" ? "A car has stopped in the ambulance lane and isn't moving."
+    : "Something may be stuck in the ambulance lane, but the sensors don't agree yet.";
+  const urgWord = {CRITICAL:"Very urgent", HIGH:"Urgent"}[a.urgency] || "Please check";
+  const rec = routes.find(r => r.status === "recommended");
   let banner = "";
-  if (a.status === "UNVERIFIED" && a.state === "open") banner = `<div class="banner unv"><b>Unverified, needs review.</b> ${esc((trust.reasons||[]).join("; ") || "inputs disagree")}. Dispatch stays locked until the evidence agrees.</div>`;
-  if (a.evidence_check) banner += `<div class="banner ${a.evidence_check.verdict==="VERIFIED"?"disp":"dis"}">Fresh check: CAM-01 says <b>${esc(a.evidence_check.camera_says)}</b>; LOOP-E1 says ${esc(a.evidence_check.loop_says)} (${a.evidence_check.loop_age_s?.toFixed(0)} s old). Verdict: <b>${a.evidence_check.verdict}</b>.</div>`;
-  if (a.state === "dispatched" && d) banner += `<div class="banner disp">Dispatch <b>${d.id}</b> ${({sent:"sent to marshal phone, waiting…", received:`delivered to marshal phone (round trip ${d.rtt_ms} ms, measured)`, acknowledged:`acknowledged by marshal${d.rtt_ms!=null?` · delivered in ${d.rtt_ms} ms round trip`:""}. On the way.`})[d.state] || d.state}</div>`;
-  if (a.status === "VERIFIED" && a.state === "open" && !a.escalated) banner += `<div class="banner cnt">If nobody confirms in <b id="fbCount">${B.policy.fallback_s}</b> s, ClearLane warns the ambulance crew (marked unconfirmed) and escalates to the on-site marshal.</div>`;
-  if (a.escalated && a.state === "open") banner += `<div class="banner esc"><b>No operator response in ${a.escalated.after_s} s.</b> Ambulance crew warned (unconfirmed). Escalated to the on-site marshal to check. You can still confirm or dismiss.</div>`;
+  if (a.status === "UNVERIFIED" && a.state === "open") banner = `<div class="banner unv"><b>Not sure yet.</b> The sensors disagree, so ClearLane won't send the guard until a person checks. Press “Take another photo” to look again.</div>`;
+  if (a.evidence_check) banner += `<div class="banner ${a.evidence_check.verdict==="VERIFIED"?"disp":"dis"}">New photo: ${a.evidence_check.verdict==="VERIFIED" ? "<b>the car is still there.</b>" : "<b>the lane looks empty now.</b>"}</div>`;
+  if (a.state === "dispatched" && d) banner += `<div class="banner disp">${({sent:"Message sent to the guard's phone…", received:"<b>The guard's phone got the message.</b> Waiting for them to answer.", acknowledged:"<b>The guard is on the way</b> to move the car."})[d.state] || esc(d.state)}</div>`;
+  if (a.status === "VERIFIED" && a.state === "open" && !a.escalated) banner += `<div class="banner cnt">If nobody answers in <b id="fbCount">${B.policy.fallback_s}</b> seconds, ClearLane warns the ambulance and asks the guard outside to check.</div>`;
+  if (a.escalated && a.state === "open") banner += `<div class="banner esc"><b>Nobody answered in ${a.escalated.after_s} seconds.</b> ClearLane warned the ambulance and asked the guard outside to check. You can still say yes or no.</div>`;
   const cr = crew.filter(c => c.alert_id === a.id);
-  if (cr.length) banner += `<div class="banner crew">Ambulance crew advised: ${cr.map(c => `<b>${esc(c.level)}</b>`).join(" → ")}. Latest: ${esc(cr[cr.length-1].title)}</div>`;
-  if (a.state === "cleared") banner += `<div class="banner clr">Marshal reported the lane cleared. Emergency lane reopened.</div>`;
-  if (a.state === "dismissed") banner += `<div class="banner dis">Dismissed by operator.</div>`;
+  if (cr.length) banner += `<div class="banner crew">Ambulance told: ${esc(cr[cr.length-1].title)}</div>`;
+  if (a.state === "cleared") banner += `<div class="banner clr"><b>Done.</b> The guard moved the car and the ambulance lane is free again.</div>`;
+  if (a.state === "dismissed") banner += `<div class="banner dis">Marked as a false alarm.</div>`;
   const heroTwo = !!a.fresh_snapshot;
   el.innerHTML = `
     <div class="chead">
-      <span class="urg ${a.urgency}">${a.urgency}</span>
-      <div><div class="ctitle">${esc(a.title)}</div><div class="csub">${esc(a.id)} · ${esc(a.location)} · ${ago} · via ${esc(a.network || "")}${a.late ? ` · <span class="bad">evidence ${a.age_at_alert_s.toFixed(1)} s old on arrival</span>` : ""}</div>
-        ${a.priority ? `<span class="prio">Ambulance ${esc(a.priority.unit)} ${a.priority.eta_s != null ? `inbound, ETA ${Math.round(a.priority.eta_s)} s` : "held in traffic"}${a.priority.from !== "CRITICAL" ? ` · raised from ${esc(a.priority.from)}` : " · top priority"}</span>` : ""}</div>
-      <div class="status ${a.status}"><b>${a.status}</b>confidence ${conf}%<div class="confbar"><i style="width:${conf}%;background:${a.status==="VERIFIED"?"var(--ok)":"var(--warn)"}"></i></div></div>
+      <span class="urg ${a.urgency}">${urgWord}</span>
+      <div><div class="ctitle">${esc(what)}</div>
+        ${a.priority ? `<span class="prio">An ambulance is ${a.priority.eta_s != null ? `coming in ${Math.round(a.priority.eta_s)} seconds` : "waiting to get in"}</span>` : ""}</div>
     </div>
     ${vehLine(a)}
-    <div class="actions" style="margin-top:10px">
-      <button class="act primary" id="bConfirm" ${a.status==="VERIFIED" && a.state==="open" ? "" : "disabled"}>Confirm &amp; dispatch marshal</button>
-      <button class="act ev" id="bMore" ${["open"].includes(a.state) ? "" : "disabled"}>Need more evidence</button>
-      <button class="act" id="bDismiss" ${a.state==="open" ? "" : "disabled"}>Dismiss</button>
-      <span class="note">Nothing goes to the ground team until you confirm.</span>
+    <div class="ask">${a.state === "open" ? "Is this real? Look at the photo, then choose:" : ""}</div>
+    <div class="actions">
+      <button class="act primary" id="bConfirm" ${a.status==="VERIFIED" && a.state==="open" ? "" : "disabled"}>Yes, send the guard</button>
+      <button class="act ev" id="bMore" ${["open"].includes(a.state) ? "" : "disabled"}>Take another photo</button>
+      <button class="act" id="bDismiss" ${a.state==="open" ? "" : "disabled"}>No, false alarm</button>
     </div>
     ${banner}
     <div class="top2 ${heroTwo?"wide":""}">
     <div class="hero ${heroTwo?"two":""}">
-      <figure><img src="${a.snapshot.url}" alt="Edge snapshot"><figcaption>${a.snapshot.bytes != null ? `At alert · ${fmtBytes(a.snapshot.bytes)} · uplink ${(a.snapshot.upload_ms||0).toFixed(0)} ms` : "Live camera snapshot"}</figcaption></figure>
-      ${heroTwo ? `<figure><img src="${a.fresh_snapshot.url}" alt="Fresh frame"><figcaption>Fresh frame now · ${(a.fresh_snapshot.upload_ms||0).toFixed(0)} ms</figcaption></figure>` : ""}
+      <figure><img src="${a.snapshot.url}" alt="Camera photo"><figcaption>${heroTwo ? "When the alert started" : "Camera photo"}</figcaption></figure>
+      ${heroTwo ? `<figure><img src="${a.fresh_snapshot.url}" alt="New photo"><figcaption>New photo, just now</figcaption></figure>` : ""}
     </div>
     <div class="brief ${tri.pending?"loading":""}">
-      <div class="h">Triage brief</div>
+      <div class="h">What the AI suggests</div>
       <p>${esc(tri.brief || "")}</p>
-      ${a.diversion ? `<p class="why">${esc(tri.diversion_rationale || "")}</p>` : ""}
-      <div class="note" style="margin-top:6px;font-size:10.5px">${esc(tri.source || "")}${tri.ms!=null?` · ${tri.ms} ms`:""}</div>
+      ${rec ? `<p class="why">Ambulance route: <b>${esc(rec.name)}</b> (about ${rec.eta_s.toFixed(0)} s).</p>` : ""}
     </div>
     </div>
-    <div class="lat">${latBoxes.map(b => `<div><div class="k">${b[0]}</div><div class="v ${b[3]||""}">${b[1]}</div><div class="k" style="text-transform:none">${b[2]||""}</div></div>`).join("")}</div>
-    <div class="grid2">
-      <div class="box"><h4>Trust layer · inputs</h4>${inputs}</div>
-      <div class="box"><h4>${a.type==="wrong_way" ? "Wrong-way rule (geometry, not AI)" : a.source==="loop" ? "What the anomaly model says" : "Why the model flagged it"}</h4>
-        ${a.type==="wrong_way" ? `<div class="ex">Heading ${tr.heading_deg}° vs lane direction ${tr.lane_dir_deg}°</div><div class="ex">${tr.samples} consecutive samples against the flow at ${tr.kmh} km/h</div><div class="ex">${tr.travelled_in_lane_m} m into the lane when the rule fired</div>`
-          : a.source==="loop" ? `<div class="ex">Raised by a LOOP-E1 claim, not by the model</div><div class="ex">Model score ${(a.score||0).toFixed(2)}: ${(a.score||0) >= 0.6 ? "anomalous" : "traffic looks normal"}</div>`
-          : (ex || (a.score != null ? `<div class="ex">Anomaly score ${a.score} (alert at 0.60, held 4 s)</div>` : `<div class="ex">${esc(a.source || "On-device detection")}</div>`))}
-        ${a.type!=="wrong_way" && a.score!=null ? `<div class="note" style="margin-top:4px">Isolation Forest score ${a.score.toFixed(2)} · source: ${esc(a.source)}</div>` : ""}
+    <details class="techdet" id="cardTech" ${cardTechOpen ? "open" : ""}>
+      <summary>Technical details (for judges)</summary>
+      <div class="csub">${esc(a.id)} · ${esc(a.title)} · ${esc(a.location)} · ${ago} · via ${esc(a.network || "")} · ${a.status} · confidence ${conf}%${a.late ? ` · <span class="bad">evidence ${a.age_at_alert_s.toFixed(1)} s old on arrival</span>` : ""}</div>
+      ${d ? `<div class="csub">Dispatch ${esc(d.id)} · ${esc(d.state)}${d.rtt_ms!=null?` · phone round trip ${d.rtt_ms} ms (measured)`:""}</div>` : ""}
+      <div class="lat">${latBoxes.map(b => `<div><div class="k">${b[0]}</div><div class="v ${b[3]||""}">${b[1]}</div><div class="k" style="text-transform:none">${b[2]||""}</div></div>`).join("")}</div>
+      <div class="grid2">
+        <div class="box"><h4>Trust layer · inputs</h4>${inputs}</div>
+        <div class="box"><h4>${a.type==="wrong_way" ? "Wrong-way rule (geometry, not AI)" : a.source==="loop" ? "What the anomaly model says" : "Why the model flagged it"}</h4>
+          ${a.type==="wrong_way" ? `<div class="ex">Heading ${tr.heading_deg}° vs lane direction ${tr.lane_dir_deg}°</div><div class="ex">${tr.samples} consecutive samples against the flow at ${tr.kmh} km/h</div><div class="ex">${tr.travelled_in_lane_m} m into the lane when the rule fired</div>`
+            : a.source==="loop" ? `<div class="ex">Raised by a LOOP-E1 claim, not by the model</div><div class="ex">Model score ${(a.score||0).toFixed(2)}: ${(a.score||0) >= 0.6 ? "anomalous" : "traffic looks normal"}</div>`
+            : (ex || (a.score != null ? `<div class="ex">Anomaly score ${a.score} (alert at 0.60, held 4 s)</div>` : `<div class="ex">${esc(a.source || "On-device detection")}</div>`))}
+          ${a.type!=="wrong_way" && a.score!=null ? `<div class="note" style="margin-top:4px">Isolation Forest score ${a.score.toFixed(2)} · source: ${esc(a.source)}</div>` : ""}
+        </div>
       </div>
-    </div>
-    ${routes.length ? `<div class="box" style="margin-top:10px"><h4>Ambulance diversion check</h4>${rt}</div>` : ""}
+      ${routes.length ? `<div class="box" style="margin-top:10px"><h4>Ambulance diversion check</h4>${rt}</div>` : ""}
+      ${a.diversion && tri.diversion_rationale ? `<p class="note">${esc(tri.diversion_rationale)}</p>` : ""}
+      <div class="note">AI brief: ${esc(tri.source || "")}${tri.ms!=null?` · ${tri.ms} ms`:""}</div>
+    </details>
   `;
+  $("cardTech").addEventListener("toggle", (e) => { cardTechOpen = e.target.open; });
   $("bConfirm").onclick = () => send({type:"confirm", id: a.id});
   $("bMore").onclick = () => send({type:"more_evidence", id: a.id});
   $("bDismiss").onclick = () => send({type:"dismiss", id: a.id});
@@ -745,7 +803,8 @@ function renderNetLive(){
 }
 
 // ------------------------------------------------------------------ misc
-function toast(t){ const el = $("toast"); el.textContent = t; el.style.display = "block"; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = "none", 2500); }
+function toast(t, sticky){ const el = $("toast"); clearTimeout(el._t); if (!t) { el.style.display = "none"; return; }
+  el.textContent = t; el.style.display = "block"; if (!sticky) el._t = setTimeout(() => el.style.display = "none", 2500); }
 function ensureAudio(){ try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
 function beep(urg){
   if (!audio) return;
@@ -755,3 +814,15 @@ function beep(urg){
 }
 window.addEventListener("resize", () => { cur && updateKpis(); });
 })();
+
+// Opening "Technical details (for judges)" also reveals the technical notes in the timeline.
+(() => {
+  const tc = document.getElementById("techCard");
+  if (tc) tc.addEventListener("toggle", () => document.body.classList.toggle("showtech", tc.open));
+})();
+
+// The big "▶ Play full demo" button inside the status bar starts the same demo as the one in the step bar.
+document.getElementById("nowCue").addEventListener("click", (e) => {
+  if (!e.target.closest(".nowplay")) return;
+  const b = document.querySelector('#chips [data-act="play"]'); if (b) b.click();
+});

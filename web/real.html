@@ -10,7 +10,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%231d1d1f%22/%3E%3Crect x=%2214.5%22 y=%227%22 width=%223%22 height=%2218%22 rx=%221.5%22 fill=%22%23ff453a%22/%3E%3C/svg%3E">
 </head>
 <body class="real">
-<header>
+<header class="topbar">
   <div class="brand"><div class="logo" aria-hidden="true"></div><div><b>ClearLane</b><small>Real video test</small></div></div>
   <div class="rv-sp"></div>
   <a class="btn" id="backBtn" href="/">← Live demo</a>
@@ -50,12 +50,17 @@
       <div class="ptitle"><span>ClearLane says</span><span class="sp"></span><span class="muted">AI suggests. A person decides.</span></div>
       <div class="rv-verdict" id="verdict"></div>
       <div class="rv-kpis">
-        <div class="kpi"><div class="k">Stopped in lane</div><div class="v" id="kStop">0<small> s</small></div></div>
-        <div class="kpi"><div class="k">Anomaly score · Isolation Forest</div><div class="v" id="kScore">--</div><canvas id="spScore"></canvas></div>
-        <div class="kpi"><div class="k">Alerts so far</div>
-          <div class="vs"><div class="naive"><div class="n" id="kNaive">0</div><div class="l">simple rule</div></div>
-          <div class="cl"><div class="n" id="kCl">0</div><div class="l">ClearLane</div></div></div></div>
+        <div class="kpi"><div class="k">How long a car has been stopped in the ambulance lane</div><div class="v" id="kStop">0<small> s</small></div></div>
       </div>
+      <details class="techdet rv-tech" id="rvTech">
+        <summary>Technical details (for judges)</summary>
+        <div class="rv-kpis rv-kpis-tech">
+          <div class="kpi"><div class="k">Anomaly score · Isolation Forest</div><div class="v" id="kScore">--</div><canvas id="spScore"></canvas></div>
+          <div class="kpi"><div class="k">Alerts so far</div>
+            <div class="vs"><div class="naive"><div class="n" id="kNaive">0</div><div class="l">simple rule</div></div>
+            <div class="cl"><div class="n" id="kCl">0</div><div class="l">ClearLane</div></div></div></div>
+        </div>
+      </details>
     </div>
     <div class="panel rv-tlpanel">
       <div class="ptitle"><span>What happened</span></div>

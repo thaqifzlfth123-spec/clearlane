@@ -16,6 +16,7 @@ from collections import OrderedDict
 from . import diversion, llm
 from . import ladder
 from . import plates
+from .geometry import point_in_poly
 from .edge import Edge
 from .sim import Sim, load_scenario, ROOT
 from .snapshot import render, to_data_url
@@ -24,11 +25,18 @@ MAX_RUN_S = 180
 FALLBACK_S = 30           # no operator answer in this many seconds -> warn crew (unconfirmed) + escalate
 PRIORITY_ETA_S = 120      # an ambulance closer than this raises open alerts to CRITICAL
 CLEAR_EST_S = 120         # planning figure shown to the crew for "clear in about"
+DRIVE_OFF_S = 8.0   # sim seconds after "I'm on my way": ~4.5 s run to the car + ~3.5 s standing there
+PERSIST_S = 4       # same as the edge: a car must stand still at least this long before an alert
+GUARD_TITLE = {   # plain titles for the guard's phone
+    "obstruction": "A car is blocking the ambulance lane",
+    "wrong_way": "A car is going the wrong way in the ambulance lane",
+}
 SIMPLE_SCENARIO = {"S0": "a normal, busy afternoon", "S1": "a car stops where ambulances need to go",
                    "S2": "a car drives in the wrong way", "S3": "cars waiting at a red light",
                    "S4": "someone dropping off a patient", "S5": "one sensor is giving old news",
-                   "S6": "a car blocks the lane while people are crossing"}
-SIGN_TEXT = {"obstruction": "LALUAN KECEMASAN - ALIHKAN KENDERAAN / EMERGENCY LANE - MOVE VEHICLE", "wrong_way": "SALAH ARAH - BERHENTI / WRONG WAY - STOP"}
+                   "S6": "a car blocks the lane while people are crossing",
+                   "S7": "a car pops into the ambulance lane to drop off a patient, and cars wait at a red light"}
+SIGN_TEXT = {"obstruction": "EMERGENCY LANE - MOVE YOUR VEHICLE NOW", "wrong_way": "WRONG WAY - STOP - REVERSE OUT"}
 HD_MBPS_PER_CAM = 4.0     # continuous 1080p H.264, for the bandwidth comparison
 
 
@@ -117,6 +125,7 @@ class Runner:
         self.crew = []
         self.sign = {"on": False, "text": "", "alert": None}
         self.ladder_steps = {}   # alert_id -> [{label, status}, ...]  (auto-response card)
+        self._short_stops = {}
 
     def snapshot_state(self):
         return {"type": "state", "alerts": list(self.alerts.values()), "timeline": self.timeline,
@@ -214,6 +223,7 @@ class Runner:
                     for o in outs:
                         await self.on_output(o, proc_ms)
                 await self.policies()
+                await self.watch_short_stops()
                 if not self.script_end_marked and self.sim.t >= self.sc["duration"]:
                     self.script_end_marked = True
                     await self.log("scenario", f"End of {self.sc['id']} script (traffic keeps running)", "muted",
@@ -527,7 +537,44 @@ class Runner:
         await self.broadcast({"type": "crew", "advisory": adv}, roles=("console", "crew"))
         await self.broadcast({"type": "alert_patch", "id": a["id"], "patch": {"crew": a["crew"]}}, roles=("console",))
 
+    async def watch_short_stops(self):
+        """Plain-words narration for a car that stops briefly in the ambulance lane (e.g. a drop-off).
+        Nothing here raises an alert: the edge decides that. It only explains why there was no alarm."""
+        if not self.sim:
+            return
+        seen = self._short_stops
+        now_ids = set()
+        for v in self.sim.vehicles:
+            if v.kind == "ambulance" or v.incident or not point_in_poly(v.x, v.y, self.sim.lane_poly):
+                continue
+            now_ids.add(v.id)
+            st = seen.get(v.id)
+            if v.v < 0.3 and st is None:
+                seen[v.id] = {"t": self.sim.t, "left": False}
+                await self.log("watch", f"{v.id} stopped in the emergency lane (drop-off?). Watching; no alert below "
+                                        f"{PERSIST_S} s stopped plus model agreement.", "muted",
+                               simple="A car stopped in the ambulance lane to let someone out. ClearLane is watching, "
+                                      "but a short stop like this is normal, so no alarm yet.")
+        moving = {v.id for v in self.sim.vehicles if v.v > 1.0}
+        for vid, st in list(seen.items()):
+            if not st["left"] and (vid not in now_ids or vid in moving):
+                st["left"] = True
+                took = self.sim.t - st["t"]
+                await self.log("watch", f"{vid} moved on after a {took:.0f} s stop in the emergency lane. No alert raised, guard not disturbed.",
+                               "ok", simple=f"The car drove off after stopping for about {took:.0f} seconds. No alarm, and nobody "
+                                            f"was called out. That's a false alarm ClearLane avoided.")
+
     async def policies(self):
+        # The marshal reaches the car (about a 4-5 s run on the map) and stands by it for a few seconds:
+        # the driver then moves away by themselves, and the marshal can tap "Lane is clear".
+        for d in self.dispatches.values():
+            if (d["state"] == "acknowledged" and not d.get("car_left") and d.get("ack_t") is not None
+                    and self.sim and self.sim.t - d["ack_t"] >= DRIVE_OFF_S):
+                d["car_left"] = True
+                self.sim.incident_drive_off()
+                await self.log("marshal", f"Blocking vehicle left the lane after the marshal arrived ({d['id']}). Waiting for the marshal to confirm.",
+                               "ok", simple="The driver saw the guard and drove the car away. The guard can now tap “Lane is clear”.")
+                await self.broadcast({"type": "dispatch", "dispatch": d})
         if not self.sim or self.edge is None:
             return
         st = self.edge.status()
@@ -548,6 +595,8 @@ class Runner:
                                simple=kid)
                 await self.broadcast({"type": "alert_patch", "id": a["id"],
                                       "patch": {"priority": a["priority"], "urgency": "CRITICAL"}}, roles=("console",))
+                if a.get("dispatch") in self.dispatches:      # keep the guard's dispatch in step with the alert
+                    self.dispatches[a["dispatch"]]["priority"] = a["priority"]
                 await self.broadcast({"type": "priority", "alert_id": a["id"], "priority": a["priority"]}, roles=("marshal",))
             # nobody answered: warn the crew (unconfirmed) and escalate to the marshal
             if a["state"] == "open" and not a.get("escalated") and self.sim.t - a.get("verified_t", a["created_t"]) >= FALLBACK_S:
@@ -557,7 +606,7 @@ class Runner:
                 await self.crew_advise(a, "unconfirmed")
                 await self.broadcast({"type": "alert_patch", "id": a["id"], "patch": {"escalated": a["escalated"]}}, roles=("console",))
                 await self.broadcast({"type": "escalation", "alert": {
-                    "id": a["id"], "title": a["title"], "location": a["location"], "urgency": a["urgency"],
+                    "id": a["id"], "title": GUARD_TITLE.get(a["type"], a["title"]), "location": a["location"], "urgency": a["urgency"],
                     "snapshot": a["snapshot"]["url"], "after_s": FALLBACK_S, "priority": a.get("priority"),
                     "vehicle": a.get("vehicle")}}, roles=("marshal",))
 
@@ -572,11 +621,16 @@ class Runner:
         a["operator_s"] = round(a["confirmed_wall"] - a["shown_wall"], 1)
         did = f"D-{len(self.dispatches) + 1:03d}"
         rec = next((r for r in (a.get("diversion") or {}).get("routes", []) if r["status"] == "recommended"), None)
-        d = {"id": did, "alert_id": aid, "title": a["title"], "urgency": a["urgency"], "location": a["location"],
-             "priority": a.get("priority"),
-             "snapshot": a["snapshot"]["url"], "brief": a["triage"]["brief"],
-             "instruction": ("Stop the vehicle and guide it out of the emergency lane. Hold inbound ambulances."
-                             if a["type"] == "wrong_way" else "Clear the vehicle from the emergency access lane."),
+        d = {"id": did, "alert_id": aid, "title": GUARD_TITLE.get(a["type"], a["title"]), "urgency": a["urgency"],
+             "location": a["location"], "priority": a.get("priority"),
+             "snapshot": a["snapshot"]["url"],
+             # plain words for the guard's phone; the technical brief stays on the console
+             "brief": ("An ambulance needs this lane, so it has to be free before it arrives."
+                       if a.get("priority") else "Ambulances need this lane kept free at all times."),
+             "tech_brief": a["triage"]["brief"],
+             "instruction": ("Go to the lane, stop the car and guide it out. Then tap “Lane is clear”."
+                             if a["type"] == "wrong_way" else
+                             "Go to the lane and ask the driver to move the car. Then tap “Lane is clear”."),
              "route": rec and {"name": rec["name"], "eta_s": rec["eta_s"]},
              "vehicle": a.get("vehicle"),
              "sent_wall": time.time(), "state": "sent"}
@@ -653,6 +707,7 @@ class Runner:
         elif kind == "ack" and d["state"] in ("sent", "received"):
             d["state"] = "acknowledged"
             d["ack_wall"] = now
+            d["ack_t"] = self.sim.t if self.sim else None
             await self.log("marshal", f"Marshal acknowledged {d['id']} {now - d['sent_wall']:.0f} s after dispatch, on the way", "ok",
                            simple="The guard said “I'm coming!” and is running to the car.")
         elif kind == "cleared" and d["state"] != "cleared":
